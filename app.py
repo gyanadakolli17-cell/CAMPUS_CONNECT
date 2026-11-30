@@ -588,6 +588,54 @@ def submit_answer(question_id):
     return redirect(url_for("ask_seniors"))
 
 
+@app.route("/circular/<topic>")
+def circular_detail(topic):
+    circulars = {
+        "exams": {
+            "badge": "EXAM CIRCULAR",
+            "title": "CIE-2 Examination Schedule & Guidelines",
+            "date": "Nov 15, 2026",
+            "summary": "Official Continuous Internal Evaluation-2 rules and portal access for 1st-semester B.Tech students at BMSIT&M.",
+            "points": [
+                "Carry your valid BMSIT&M Student ID card to every examination session.",
+                "Verify your USN room allotment on the department notice board 15 minutes before reporting time.",
+                "Check official timetable updates and semester circulars directly on the BMSIT&M portal."
+            ],
+            "official_url": "https://bmsit.ac.in",
+            "official_label": "Open Official BMSIT&M Portal"
+        },
+        "library": {
+            "badge": "ACADEMICS",
+            "title": "VTU Digital Library & IEEE e-Resources",
+            "date": "Nov 13, 2026",
+            "summary": "Off-campus access to VTU Consortium e-journals, IEEE papers, and previous year question papers.",
+            "points": [
+                "Log in using your official institutional BMSIT&M email credentials.",
+                "Download VTU previous year question papers and model papers by subject code.",
+                "Access IEEE Xplore, Springer, and Elsevier databases through the VTU Consortium portal."
+            ],
+            "official_url": "https://idp.vtu.ac.in",
+            "official_label": "Open VTU Consortium Portal"
+        },
+        "events": {
+            "badge": "CAMPUS EVENT",
+            "title": "INNOVATEX & Tech Fest Registrations",
+            "date": "Nov 11, 2026",
+            "summary": "Hardware and software innovation showcase open to 1st-year and senior student teams.",
+            "points": [
+                "Form a team of 2 to 4 members across any engineering branch.",
+                "Submit your project abstract under AI/ML, Web & Cloud, IoT Hardware, or Open Innovation.",
+                "Shortlisted teams present live prototypes to faculty and industry evaluators."
+            ],
+            "official_url": "https://bmsit.ac.in",
+            "official_label": "Visit BMSIT&M Events Portal"
+        }
+    }
+    data = circulars.get(topic)
+    if not data:
+        return "Circular not found", 404
+    return render_template("circular_detail.html", data=data)
+    
 create_tables()
 insert_sample_projects()
 insert_sample_seniors()
