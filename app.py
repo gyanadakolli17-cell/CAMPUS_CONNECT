@@ -307,6 +307,101 @@ def projects():
 
     return render_template("projects.html", projects=projects)
 
+@app.route("/add-project", methods=["POST"])
+def add_project():
+
+    # Only logged-in students can add projects
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    title = request.form.get("title", "").strip()
+    domain = request.form.get("domain", "").strip()
+    description = request.form.get("description", "").strip()
+    tech_stack = request.form.get("tech_stack", "").strip() or "Not specified"
+    department = request.form.get("department", "").strip() or "Student"
+    year = request.form.get("year", "").strip()
+    seeking = request.form.get("seeking", "No").strip()
+    roles = request.form.get("roles", "").strip()
+
+    # Validate required fields
+    if not title or not domain or not description:
+        return "Please fill in all required fields.", 400
+
+    if len(title) > 120 or len(description) > 1500:
+        return "Title or description is too long.", 400
+
+    if len(tech_stack) > 300 or len(roles) > 300:
+        return "Technology stack or roles information is too long.", 400
+
+    if len(department) > 100 or len(year) > 40:
+        return "Department or year information is too long.", 400
+
+    if seeking not in ["Yes", "No"]:
+        return "Invalid collaboration option.", 400
+
+    # Match project domains with existing category filters and styles
+    domain_map = {
+        "Web Development": ("web", "visual-orange", "WEB DEVELOPMENT"),
+        "Artificial Intelligence & Machine Learning": ("ai", "visual-blue", "AI / ML"),
+        "Data Science": ("ai", "visual-blue", "DATA SCIENCE"),
+        "Cybersecurity": ("ai", "visual-purple", "CYBERSECURITY"),
+        "IoT & Embedded Systems": ("social", "visual-green", "IOT / HARDWARE"),
+        "App Development": ("web", "visual-orange", "APP DEVELOPMENT"),
+        "Robotics": ("social", "visual-green", "ROBOTICS"),
+        "Electronics & Hardware": ("social", "visual-green", "ELECTRONICS"),
+        "Design & UI/UX": ("design", "visual-purple", "DESIGN / UI UX"),
+        "Social Impact": ("social", "visual-green", "SOCIAL IMPACT"),
+        "Research": ("ai", "visual-blue", "RESEARCH"),
+        "Other": ("design", "visual-purple", "OTHER")
+    }
+
+    if domain not in domain_map:
+        return "Please select a valid project category.", 400
+
+    category, visual_class, visual_label = domain_map[domain]
+
+    availability = (
+        "Open to collaborators"
+        if seeking == "Yes"
+        else "Not recruiting currently"
+    )
+
+    roles_needed = (
+        roles if seeking == "Yes" and roles
+        else "Open to collaborators" if seeking == "Yes"
+        else "No roles listed"
+    )
+
+    # Use the logged-in user's name. Do not publish their email.
+    owner = session.get("user_name", "Student")
+    lead_info = f"{owner} | {department}"
+    if year:
+        lead_info += f" | {year}"
+
+    conn = get_db_connection()
+
+    try:
+        conn.execute(
+            """INSERT INTO Projects
+            (title, category, visual_class, visual_label, tag_label,
+             availability, description, tech_stack, roles_needed, lead_info)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                title, category, visual_class, visual_label, domain,
+                availability, description, tech_stack, roles_needed, lead_info
+            )
+        )
+
+        conn.commit()
+
+    except sqlite3.IntegrityError:
+        conn.close()
+        return "A project with this title already exists. Please choose another title.", 400
+
+    conn.close()
+
+    return redirect(url_for("projects"))
+
 @app.route("/project-interest", methods=["POST"])
 def project_interest():
 

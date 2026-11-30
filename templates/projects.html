@@ -64,9 +64,100 @@
       <p class="page-subtitle">Explore what students are building, get inspired and find opportunities to collaborate.</p>
     </section>
 
-    <section class="project-intro"><div><span class="pill pill-blue">BUILT BY STUDENTS</span><h2>Discover projects across campus.</h2><p>A shared space to showcase ideas, learn from peers and connect with people who enjoy building things.</p></div><a class="button button-primary" href="{{ url_for('login') }}">＋ Share your project</a></section>
+    <section class="project-intro">
+      <div>
+        <span class="pill pill-blue">BUILT BY STUDENTS</span>
+        <h2>Discover projects across campus.</h2>
+        <p>A shared space to showcase ideas, learn from peers and connect with people who enjoy building things.</p>
+      </div>
 
-    <div class="section-title-row project-heading"><div><p class="eyebrow">THE COMMUNITY PORTFOLIO</p><h2>Featured projects</h2></div><label class="field compact-field"><span class="sr-only">Filter projects</span><select id="projectCategory"><option value="all">All categories</option><option value="web">Web development</option><option value="ai">AI & technology</option><option value="design">Design</option><option value="social">Social impact</option></select></label></div>
+      {% if session.get('user_id') %}
+        <a class="button button-primary" href="#add-project-form">+ Share your project</a>
+      {% else %}
+        <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
+      {% endif %}
+    </section>
+    
+    
+{% if session.get('user_id') %}
+<section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
+
+  <div class="project-interest-heading">
+    <p class="eyebrow">SHARE YOUR WORK</p>
+    <h2 id="addProjectHeading">Add your project</h2>
+    <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
+  </div>
+
+  <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
+
+    <label class="field">
+      <span>Project title *</span>
+      <input type="text" name="title" maxlength="120" required>
+    </label>
+
+    <label class="field">
+      <span>Project category *</span>
+      <select name="domain" required>
+        <option value="">Choose a category</option>
+        <option value="Web Development">Web Development</option>
+        <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence & Machine Learning</option>
+        <option value="Data Science">Data Science</option>
+        <option value="Cybersecurity">Cybersecurity</option>
+        <option value="IoT & Embedded Systems">IoT & Embedded Systems</option>
+        <option value="App Development">App Development</option>
+        <option value="Robotics">Robotics</option>
+        <option value="Electronics & Hardware">Electronics & Hardware</option>
+        <option value="Design & UI/UX">Design & UI/UX</option>
+        <option value="Social Impact">Social Impact</option>
+        <option value="Research">Research</option>
+        <option value="Other">Other</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Project description *</span>
+      <textarea name="description" maxlength="1500" rows="4" required></textarea>
+    </label>
+
+    <label class="field">
+      <span>Technologies used</span>
+      <input type="text" name="tech_stack" maxlength="300"
+             placeholder="Example: Python, Flask, HTML, CSS">
+    </label>
+
+    <label class="field">
+      <span>Department</span>
+      <input type="text" name="department" maxlength="100"
+             placeholder="Example: Computer Science">
+    </label>
+
+    <label class="field">
+      <span>Year of study</span>
+      <input type="text" name="year" maxlength="40"
+             placeholder="Example: 1st Year">
+    </label>
+
+    <label class="field">
+      <span>Are you looking for collaborators?</span>
+      <select name="seeking">
+        <option value="No">No</option>
+        <option value="Yes">Yes</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>What roles are you looking for?</span>
+      <input type="text" name="roles" maxlength="300"
+             placeholder="Example: Frontend developer, UI designer">
+    </label>
+
+    <div class="interest-actions">
+      <button class="button button-primary" type="submit">Publish project</button>
+    </div>
+
+  </form>
+</section>
+{% endif %}
    
 
 <section class="card-grid three-col" id="projectGrid">
@@ -127,7 +218,7 @@
   <div class="project-interest-heading">
     <p class="eyebrow">COLLABORATE</p>
     <h2 id="interestHeading">Interested in a project?</h2>
-    <p class="muted">This frontend demo validates your details and shows a confirmation. It does not send or store your information.</p>
+    <p class="muted">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
   </div>
 
   <form class="project-interest-form" id="projectInterestForm"
@@ -160,7 +251,7 @@
     <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
 
     <div class="interest-actions">
-      <button class="button button-primary" type="submit">Send demo interest →</button>
+      <button class="button button-primary" type="submit">Send interest →</button>
       <button class="button button-light" id="closeInterestForm" type="button">Cancel</button>
     </div>
   </form>
