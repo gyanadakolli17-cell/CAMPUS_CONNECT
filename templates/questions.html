@@ -95,6 +95,15 @@
 
                     <small>Posted: {{ q["created_at"] }}</small>
 
+                    {% if session.get('user_id') and q["user_id"] == session.get('user_id') %}
+                        <form method="POST"
+                              action="{{ url_for('delete_question', question_id=q['question_id']) }}"
+                              onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
+                            <input type="hidden" name="next" value="questions">
+                            <button type="submit">Delete question</button>
+                        </form>
+                    {% endif %}
+
                     <h4>Answers</h4>
 
                     {% for answer in answers_by_question[q["question_id"]] %}

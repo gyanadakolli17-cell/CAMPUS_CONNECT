@@ -206,6 +206,14 @@
         </button>
       </div>
 
+      {% if session.get('user_id') and project.user_id == session.get('user_id') %}
+        <form method="POST"
+              action="{{ url_for('delete_project', project_id=project.project_id) }}"
+              onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
+          <button class="button button-light" type="submit">Delete project</button>
+        </form>
+      {% endif %}
+
     </div>
   </article>
 

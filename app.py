@@ -65,7 +65,9 @@ def create_tables():
         CREATE TABLE IF NOT EXISTS Questions (
             question_id {id_type},
             question_text TEXT NOT NULL,
-            category TEXT NOT NULL
+            category TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            user_id {fk_id_type}
         )
     """)
     conn.execute(f"""
@@ -100,7 +102,8 @@ def create_tables():
             description TEXT NOT NULL,
             tech_stack TEXT NOT NULL,
             roles_needed TEXT NOT NULL,
-            lead_info TEXT NOT NULL
+            lead_info TEXT NOT NULL,
+            user_id {fk_id_type}
         )
     """)
     conn.execute(f"""
@@ -132,10 +135,24 @@ def create_tables():
             response_time TEXT NOT NULL
         )
     """)
+
+    # Add user_id to tables created before this column existed
+    for table in ("Questions", "Projects"):
+        if DATABASE_URL:
+            conn.execute(
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS user_id BIGINT"
+            )
+        else:
+            columns = [
+                row["name"] for row in conn.execute(f"PRAGMA table_info({table})")
+            ]
+            if "user_id" not in columns:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER")
+    
     conn.commit()
     conn.close()
 
-def insert_sample_projects():
+def insert_sample_projects():    
 
     conn = get_db_connection()
 
@@ -427,11 +444,13 @@ def add_project():
             conn,
             """INSERT INTO Projects
             (title, category, visual_class, visual_label, tag_label,
-             availability, description, tech_stack, roles_needed, lead_info)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+             availability, description, tech_stack, roles_needed, lead_info,
+             user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 title, category, visual_class, visual_label, domain,
-                availability, description, tech_stack, roles_needed, lead_info
+                availability, description, tech_stack, roles_needed, lead_info,
+                session["user_id"]
             )
         )
 
@@ -658,9 +677,9 @@ def questions():
             execute_query(
                 conn,
                 """INSERT INTO Questions
-                (question_text, category)
-                VALUES (?, ?)""",
-                (question_text, category)
+                (question_text, category, user_id)
+                VALUES (?, ?, ?)""",
+                (question_text, category, session["user_id"])
             )
 
             conn.commit()
@@ -743,6 +762,57 @@ def submit_answer(question_id):
         conn.close()
 
     return redirect(url_for("ask_seniors"))
+
+@app.route("/projects/<int:project_id>/delete", methods=["POST"])
+def delete_project(project_id):
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # The user_id check means people can only delete their own projects.
+    # Interest requests for the project are removed automatically (ON DELETE CASCADE).
+    execute_query(
+        conn,
+        "DELETE FROM Projects WHERE project_id = ? AND user_id = ?",
+        (project_id, user_id)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("projects"))
+
+@app.route("/questions/<int:question_id>/delete", methods=["POST"])
+def delete_question(question_id):
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # The user_id check means people can only delete their own questions.
+    # Answers are removed automatically (ON DELETE CASCADE).
+    execute_query(
+        conn,
+        "DELETE FROM Questions WHERE question_id = ? AND user_id = ?",
+        (question_id, user_id)
+    )
+
+    conn.commit()
+    conn.close()
+
+    # Send the user back to the page they deleted from
+    next_page = request.form.get("next", "ask_seniors")
+    if next_page not in ("ask_seniors", "questions"):
+        next_page = "ask_seniors"
+
+    return redirect(url_for(next_page))
 
 @app.route("/circular/<topic>")
 def circular_detail(topic):

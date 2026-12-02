@@ -166,6 +166,15 @@
                     <span>{{ answers|length }} {{ 'answer' if answers|length == 1 else 'answers' }}</span>
                 </div>
 
+                {% if session.get('user_id') and question.user_id == session.get('user_id') %}
+                    <form method="POST"
+                          action="{{ url_for('delete_question', question_id=question.question_id) }}"
+                          onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
+                        <input type="hidden" name="next" value="ask_seniors">
+                        <button class="button button-light" type="submit">Delete question</button>
+                    </form>
+                {% endif %}
+
                 <div class="answers-block">
                     <h4>Answers from seniors</h4>
 
