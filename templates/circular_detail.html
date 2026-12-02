@@ -21,19 +21,8 @@
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="{{ url_for('home') }}">
-      <span class="brand-mark">C</span>
-      <span>Campus Connect</span>
-    </a>
-    <nav class="main-nav">
-      <a href="{{ url_for('home') }}">Home</a>
-      <a class="active" href="{{ url_for('information') }}">Information</a>
-      <a href="{{ url_for('ask_seniors') }}">Ask Seniors</a>
-      <a href="{{ url_for('projects') }}">Projects</a>
-      <a href="{{ url_for('seniors') }}">Senior Directory</a>
-    </nav>
-  </header>
+
+  {% include "_navbar.html" %}
 
   <main class="page-shell">
     <div class="detail-wrapper">
@@ -55,5 +44,6 @@
   </main>
 
   <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
+c:\Users\gyanada\AppData\Local\Packages\Microsoft.ScreenSketch_8wekyb3d8bbwe\TempState\Recordings\20261202-1747-21.7898556.mp4
 </body>
 </html>

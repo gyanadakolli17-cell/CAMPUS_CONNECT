@@ -1,0 +1,36 @@
+{# Shared top bar for every page. Edit the menu here only. #}
+{% set page = request.endpoint %}
+
+<header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="Campus Connect home">
+        <span class="brand-mark">CC</span>
+        <span>Campus Connect</span>
+    </a>
+
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+    <nav class="main-nav">
+        <a href="{{ url_for('home') }}"
+           class="{{ 'active' if page == 'home' }}">Home</a>
+
+        <a href="{{ url_for('information') }}"
+           class="{{ 'active' if page in ['information', 'circular_detail'] }}">Information</a>
+
+        <a href="{{ url_for('ask_seniors') }}"
+           class="{{ 'active' if page in ['ask_seniors', 'questions'] }}">Ask Seniors</a>
+
+        <a href="{{ url_for('projects') }}"
+           class="{{ 'active' if page == 'projects' }}">Projects</a>
+
+        <a href="{{ url_for('seniors') }}"
+           class="{{ 'active' if page == 'seniors' }}">Senior Directory</a>
+
+        {% if session.get('user_id') %}
+            <span>Welcome, {{ session.get('user_name') }}</span>
+            <a class="nav-cta" href="{{ url_for('logout') }}">Log out</a>
+        {% else %}
+            <a class="nav-login {{ 'active' if page == 'login' }}" href="{{ url_for('login') }}">Log in</a>
+            <a class="nav-cta" href="{{ url_for('register') }}">Join the community</a>
+        {% endif %}
+    </nav>
+</header>
