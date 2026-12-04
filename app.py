@@ -515,8 +515,27 @@ def project_interest():
 
     return redirect(url_for("projects"))
 
-@app.route("/seniors")
-def seniors():
+SENIOR_DEPARTMENTS = {
+    "cse": "Computer Science",
+    "ise": "Information Science",
+    "ece": "Electronics & Communication",
+    "me": "Mechanical Engineering",
+    "eee": "Electrical & Electronics"
+}
+SENIOR_TOPICS = {
+    "software": "Coding and Software",
+    "data": "AI and Data",
+    "design": "Design",
+    "career": "Internships and Careers"
+}
+SENIOR_YEARS = ("3rd Year", "4th Year")
+
+def render_seniors_page(
+    registration_success=False,
+    registration_form_open=False,
+    registration_error=None,
+    form_data=None
+):
     conn = get_db_connection()
 
     seniors = conn.execute(
@@ -525,7 +544,90 @@ def seniors():
 
     conn.close()
 
-    return render_template("seniors.html", seniors=seniors)
+    return render_template(
+        "seniors.html",
+        seniors=seniors,
+        registration_success=registration_success,
+        registration_form_open=registration_form_open,
+        registration_error=registration_error,
+        form_data=form_data or {},
+        departments=SENIOR_DEPARTMENTS,
+        topics=SENIOR_TOPICS,
+        years=SENIOR_YEARS
+    )
+
+@app.route("/seniors")
+def seniors():
+    return render_seniors_page(
+        registration_success=request.args.get("registered") == "1",
+        registration_form_open=request.args.get("register") == "1"
+    )
+
+@app.route("/register-senior", methods=["GET", "POST"])
+def register_senior():
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        department = request.form.get("department", "").strip()
+        year = request.form.get("year", "").strip()
+        topic = request.form.get("topic", "").strip()
+        tags = ",".join(
+            tag.strip() for tag in request.form.get("tags", "").split(",")
+            if tag.strip()
+        )
+        bio = request.form.get("bio", "").strip()
+
+        if not all([full_name, department, year, topic, tags, bio]):
+            error = "Please complete all fields."
+        elif len(full_name) > 100 or len(bio) > 500 or len(tags) > 150:
+            error = "Please keep your name, bio, and skills within the stated limits."
+        elif (
+            department not in SENIOR_DEPARTMENTS
+            or year not in SENIOR_YEARS
+            or topic not in SENIOR_TOPICS
+        ):
+            error = "Please choose a valid department, year, and guidance topic."
+        else:
+            initials = "".join(part[0] for part in full_name.split()[:2]).upper()
+            avatar_classes = (
+                "avatar-blue", "avatar-purple", "avatar-teal",
+                "avatar-orange", "avatar-rose", "avatar-green"
+            )
+            avatar_class = avatar_classes[sum(map(ord, initials)) % len(avatar_classes)]
+            conn = get_db_connection()
+
+            try:
+                execute_query(
+                    conn,
+                    """INSERT INTO Seniors
+                    (full_name, department, department_name, year,
+                     initials, avatar_class, bio, topic, tags,
+                     availability, response_time)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        full_name, department, SENIOR_DEPARTMENTS[department], year,
+                        initials, avatar_class, bio, topic, tags,
+                        "Open to questions", "Usually replies in a day"
+                    )
+                )
+                conn.commit()
+            except (sqlite3.IntegrityError, psycopg.IntegrityError):
+                conn.close()
+                return render_seniors_page(
+                    registration_form_open=True,
+                    registration_error="A senior profile with this name already exists.",
+                    form_data=request.form
+                ), 400
+
+            conn.close()
+            return redirect(url_for("seniors", registered="1"))
+
+        return render_seniors_page(
+            registration_form_open=True,
+            registration_error=error,
+            form_data=request.form
+        ), 400
+
+    return render_seniors_page(registration_form_open=True)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

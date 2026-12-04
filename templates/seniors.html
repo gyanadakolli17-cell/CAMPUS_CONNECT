@@ -19,16 +19,129 @@
 <main class="page-shell">
 
     <!-- Page Heading -->
-    <section class="page-heading">
-        <p class="eyebrow">STUDENTS HELPING STUDENTS</p>
+    <section class="page-heading senior-page-heading">
+        <div>
+            <p class="eyebrow">STUDENTS HELPING STUDENTS</p>
 
-        <h1>Senior Directory</h1>
+            <h1>Senior Directory</h1>
 
-        <p class="page-subtitle">
-            Connect with experienced seniors and get guidance
-            about academics, projects, skills and college life.
-        </p>
+            <p class="page-subtitle">
+                Connect with experienced seniors and get guidance
+                about academics, projects, skills and college life.
+            </p>
+        </div>
+
+        <button type="button" class="button button-primary"
+                id="toggleSeniorRegistration"
+                aria-controls="seniorRegistrationPanel"
+                aria-expanded="{{ 'true' if registration_form_open else 'false' }}">
+            Register as a Senior <span>→</span>
+        </button>
     </section>
+
+    {% if registration_success %}
+    <p class="senior-registration-success" role="status">
+        Your senior profile is now listed in the directory.
+    </p>
+    {% endif %}
+
+    <dialog class="senior-registration-card senior-registration-dialog"
+            id="seniorRegistrationPanel"
+            aria-labelledby="seniorRegistrationTitle"
+            {% if registration_form_open %}data-show-on-load{% endif %}>
+        <div class="senior-registration-heading">
+            <div>
+                <p class="eyebrow">SHARE WHAT YOU KNOW</p>
+                <h2 id="seniorRegistrationTitle">Join the Senior Directory</h2>
+            </div>
+            <button type="button" class="senior-registration-close"
+                    id="cancelSeniorRegistration" aria-label="Close registration form">
+                &times;
+            </button>
+        </div>
+        <p class="senior-registration-description">
+            Tell students a little about yourself and the guidance you can offer.
+        </p>
+
+        <form class="senior-registration-form"
+              action="{{ url_for('register_senior') }}" method="POST">
+            <label class="field">
+                <span>Full Name</span>
+                <input type="text" name="full_name" maxlength="100"
+                       value="{{ form_data.get('full_name', '') }}"
+                       placeholder="Enter your full name" required>
+            </label>
+
+            <label class="field">
+                <span>Department</span>
+                <select name="department" required>
+                    <option value="">Select your department</option>
+                    {% for code, name in departments.items() %}
+                    <option value="{{ code }}"
+                        {{ 'selected' if form_data.get('department') == code }}>
+                        {{ name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>Year of Study</span>
+                <select name="year" required>
+                    <option value="">Select your year</option>
+                    {% for year in years %}
+                    <option value="{{ year }}"
+                        {{ 'selected' if form_data.get('year') == year }}>
+                        {{ year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>Guidance Topic</span>
+                <select name="topic" required>
+                    <option value="">Select a topic</option>
+                    {% for code, name in topics.items() %}
+                    <option value="{{ code }}"
+                        {{ 'selected' if form_data.get('topic') == code }}>
+                        {{ name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field senior-registration-wide">
+                <span>Skills and Topics (comma-separated)</span>
+                <input type="text" name="tags" maxlength="150"
+                       value="{{ form_data.get('tags', '') }}"
+                       placeholder="e.g. Python, internships, web development"
+                       required>
+            </label>
+
+            <label class="field senior-registration-wide">
+                <span>About You</span>
+                <textarea name="bio" maxlength="500" rows="4"
+                          placeholder="What can you help other students with?"
+                          required>{{ form_data.get('bio', '') }}</textarea>
+            </label>
+
+            {% if registration_error %}
+            <p class="form-feedback form-error senior-registration-wide"
+               role="alert">{{ registration_error }}</p>
+            {% endif %}
+
+            <div class="senior-registration-actions senior-registration-wide">
+                <button type="submit" class="button button-primary">
+                    Add My Profile <span>→</span>
+                </button>
+                <button type="button" class="button button-light"
+                        id="cancelSeniorRegistrationFooter">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Search and Filters -->
     <section class="filter-panel senior-filters">

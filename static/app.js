@@ -11,6 +11,35 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const seniorRegistrationPanel = document.getElementById("seniorRegistrationPanel");
+  const seniorRegistrationToggle = document.getElementById("toggleSeniorRegistration");
+  const seniorRegistrationCancel = document.getElementById("cancelSeniorRegistration");
+  const seniorRegistrationCancelFooter =
+    document.getElementById("cancelSeniorRegistrationFooter");
+
+  if (seniorRegistrationPanel && seniorRegistrationToggle) {
+    const openSeniorRegistration = () => {
+      seniorRegistrationPanel.showModal();
+      seniorRegistrationToggle.setAttribute("aria-expanded", "true");
+      seniorRegistrationPanel.querySelector("input[name='full_name']").focus();
+    };
+
+    const closeSeniorRegistration = () => {
+      if (seniorRegistrationPanel.open) seniorRegistrationPanel.close();
+    };
+
+    seniorRegistrationToggle.addEventListener("click", openSeniorRegistration);
+    seniorRegistrationCancel?.addEventListener("click", closeSeniorRegistration);
+    seniorRegistrationCancelFooter?.addEventListener("click", closeSeniorRegistration);
+    seniorRegistrationPanel.addEventListener("close", () => {
+      seniorRegistrationToggle.setAttribute("aria-expanded", "false");
+    });
+
+    if (seniorRegistrationPanel.hasAttribute("data-show-on-load")) {
+      openSeniorRegistration();
+    }
+  }
+
   // Ask Seniors: question search and filters.
   const search = document.getElementById("questionSearch");
   const category = document.getElementById("questionCategory");
