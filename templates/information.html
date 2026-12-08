@@ -25,26 +25,22 @@
     letter-spacing: 0.04em;
   }
 
-  .badge-exam { background: #fee2e2; color: #b91c1c; }
-  .badge-acad { background: #dbeafe; color: #1d4ed8; }
+  .badge-circular { background: #fee2e2; color: #b91c1c; }
+  .badge-portal { background: #dbeafe; color: #1d4ed8; }
+  .badge-library { background: #e0e7ff; color: #4338ca; }
   .badge-event { background: #dcfce7; color: #15803d; }
+  .badge-club { background: #fef3c7; color: #b45309; }
+  .badge-vtu { background: #f3e8ff; color: #7e22ce; }
 
-  .guide-details {
-    margin: 10px 0 0 0;
-    padding-left: 18px;
-    font-size: 14px;
-    line-height: 1.6;
-    opacity: 0.9;
-  }
-
-  .guide-details li {
-    margin-bottom: 4px;
+  .card-links-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
   }
 
   .official-portal-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-top: 18px;
   }
 </style>
@@ -83,108 +79,97 @@
 
     <section class="info-hero" style="grid-template-columns: 1fr;">
       <div>
-        <span class="pill pill-blue">OFFICIAL BMSIT&amp;M PORTALS</span>
+        <span class="pill pill-blue">OFFICIAL COLLEGE PORTAL</span>
         <h2>Find your way around college.</h2>
-        <p>Quickly access official BMSIT&amp;M student portals, campus events, and academic resources in one tap.</p>
+        <p>Access the official BMS Institute of Technology &amp; Management website for institutional updates, departments, and campus information.</p>
         <div class="official-portal-links">
-          <a class="button button-primary" href="https://student.bmsit.ac.in/webfiles/" target="_blank" rel="noopener noreferrer">
-            Student Webfiles Portal <span aria-hidden="true">↗</span>
-          </a>
-          <a class="button button-light" href="https://bmsit.ac.in/events.php" target="_blank" rel="noopener noreferrer">
-            BMSIT&amp;M Events <span aria-hidden="true">↗</span>
-          </a>
-          <a class="button button-light" href="https://bmsit.ac.in" target="_blank" rel="noopener noreferrer">
-            Official BMSIT&amp;M Site <span aria-hidden="true">↗</span>
+          <a class="button button-primary" href="https://bmsit.ac.in" target="_blank" rel="noopener noreferrer">
+            Official BMSIT&amp;M Website <span aria-hidden="true">↗</span>
           </a>
         </div>
       </div>
     </section>
 
-<!-- CAMPUS ANNOUNCEMENTS (Contributed by Amulya) -->
-<section id="campus-announcements" class="section-block">
-  <div class="section-title-row">
-    <div>
-      <p class="eyebrow">OFFICIAL UPDATES</p>
-      <h2>Campus Announcements</h2>
-    </div>
-    <span class="muted small">Latest BMSIT&M circulars & notices</span>
-  </div>
-
-  <div class="card-grid three-col">
-    <article class="content-card info-card">
-      <div class="announcement-meta">
-        <span class="badge-tag badge-exam">EXAM CIRCULAR</span>
-        <span class="muted small">Nov 15, 2026</span>
+    <!-- OFFICIAL PORTALS & CAMPUS RESOURCES (Contributed by Amulya) -->
+    <section id="campus-announcements" class="section-block">
+      <div class="section-title-row">
+        <div>
+          <p class="eyebrow">OFFICIAL UPDATES &amp; PORTALS</p>
+          <h2>Campus Resources &amp; Announcements</h2>
+        </div>
+        <span class="muted small">Direct links to official BMSIT&amp;M &amp; VTU portals</span>
       </div>
-      <h3>CIE-2 Examination Schedule Released</h3>
-      <p>The Continuous Internal Evaluation-2 timetable for 1st-semester B.Tech students is now live. Verify your USN room allotments on the department notice board.</p>
-      <a class="text-link" href="/circular/exams">Exam Cell • View Timetable <span>→</span></a>
-    </article>
 
-    <article class="content-card info-card">
-      <div class="announcement-meta">
-        <span class="badge-tag badge-acad">ACADEMICS</span>
-        <span class="muted small">Nov 13, 2026</span>
+      <div class="card-grid three-col">
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-circular">CIRCULARS &amp; NOTICES</span>
+          </div>
+          <h3>Official Circulars &amp; Notifications</h3>
+          <p>Access the latest academic calendars, examination schedules, VTU notifications, and administrative announcements directly from BMSIT&amp;M.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://bmsit.ac.in/circular.php" target="_blank" rel="noopener noreferrer">BMSIT&amp;M Circulars • View Updates <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-portal">STUDENT PORTAL</span>
+          </div>
+          <h3>Student Webfiles &amp; Academic Portal</h3>
+          <p>Check your daily attendance percentage, CIE internal marks, subject timetables, and personal academic records in one place.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://student.bmsit.ac.in/webfiles/" target="_blank" rel="noopener noreferrer">Student Webfiles • Login Portal <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-library">DIGITAL LIBRARY</span>
+          </div>
+          <h3>Digital Library, e-Access &amp; e-Journals</h3>
+          <p>Explore library facilities, e-journals, previous year question papers, and the campus OPAC digital repository from anywhere or on campus Wi-Fi.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://bmsit.ac.in/library-facilities.php" target="_blank" rel="noopener noreferrer">Library Facilities &amp; e-Access <span>↗</span></a>
+            <a class="text-link" href="http://1.6.163.85" target="_blank" rel="noopener noreferrer">Campus Library OPAC Server <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-event">CAMPUS EVENTS</span>
+          </div>
+          <h3>Campus Events, Workshops &amp; Fests</h3>
+          <p>Stay updated on upcoming technical symposiums, guest lectures, hackathons, and cultural fests happening across BMSIT&amp;M.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://bmsit.ac.in/events.php" target="_blank" rel="noopener noreferrer">BMSIT&amp;M Events • Explore Schedule <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-club">STUDENT CLUBS</span>
+          </div>
+          <h3>Student Clubs &amp; Technical Chapters</h3>
+          <p>Discover student-led communities including GDG on Campus, IEEE, NSS, coding clubs, and cultural societies to build skills and network.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://bmsit.ac.in/students-club.php" target="_blank" rel="noopener noreferrer">Student Clubs • Explore Communities <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="content-card info-card">
+          <div class="announcement-meta">
+            <span class="badge-tag badge-vtu">UNIVERSITY PORTAL</span>
+          </div>
+          <h3>VTU University &amp; e-Consortium</h3>
+          <p>Access Visvesvaraya Technological University circulars, syllabus copies, exam results, and off-campus IEEE/Springer e-resources.</p>
+          <div class="card-links-stack">
+            <a class="text-link" href="https://vtu.ac.in" target="_blank" rel="noopener noreferrer">Official VTU Website <span>↗</span></a>
+            <a class="text-link" href="https://idp.vtu.ac.in" target="_blank" rel="noopener noreferrer">VTU Digital Consortium <span>↗</span></a>
+          </div>
+        </article>
       </div>
-      <h3>VTU Digital Library & IEEE Access</h3>
-      <p>Off-campus access to e-journals and previous year question papers is active. Log in using your institutional BMSIT&M email ID.</p>
-      <a class="text-link" href="/circular/library">Central Library • Access Portal <span>→</span></a>
-    </article>
-
-    <article class="content-card info-card">
-      <div class="announcement-meta">
-        <span class="badge-tag badge-event">CAMPUS EVENT</span>
-        <span class="muted small">Nov 11, 2026</span>
-      </div>
-      <h3>INNOVATEX & Tech Fest Registrations</h3>
-      <p>First-year and senior teams can submit abstracts for the hardware and software innovation showcase before November 25.</p>
-      <a class="text-link" href="/circular/events">Student Innovation Council • Register <span>→</span></a>
-    </article>
-  </div>
-</section>
-
-<!-- CAMPUS INFORMATION & FACILITIES GUIDE (Contributed by Amulya) -->
-<section class="section-block topic-list">
-
-  <article class="topic-row" id="getting-started">
-    <div class="topic-number">01</div>
-    <div>
-      <p class="card-kicker">LIBRARY & LABS • MON – SAT</p>
-      <h3>Central Library & Digital Hub</h3>
-      <ul class="guide-details">
-        <li><strong>Timings:</strong> 8:30 AM – 8:00 PM (Exam weeks extended till 10:00 PM)</li>
-        <li><strong>Borrowing Limit:</strong> 4 books for 15 days with valid student ID card</li>
-        <li><strong>Location:</strong> Academic Block, Ground Floor</li>
-      </ul>
-    </div>
-    <span class="topic-arrow">↗</span>
-  </article>
-
-  <article class="topic-row" id="academics">
-    <div class="topic-number">02</div>
-    <div>
-      <p class="card-kicker">ADMINISTRATION • 9:30 AM – 4:30 PM</p>
-      <h3>Student Helpdesk & Exam Cell</h3>
-      <ul class="guide-details">
-        <li><strong>Services:</strong> Bonafide certificates, USN queries, and fee receipts</li>
-        <li><strong>Location:</strong> Administrative Block, Room 104</li>
-        <li><strong>Note:</strong> Carry your college ID card for all counter requests</li>
-      </ul>
-    </div>
-    <span class="topic-arrow">↗</span>
-  </article>
-
-  <article class="topic-row" id="opportunities">
-    <div class="topic-number">03</div>
-    <div>
-      <p class="card-kicker">OPPORTUNITIES & COMMUNITIES</p>
-      <h3>Clubs, events & hackathons</h3>
-      <p>Join technical chapters (GDG on Campus, IEEE, Innovation Council), workshops, hackathons, and senior-led project teams across BMSIT&M.</p>
-    </div>
-    <span class="topic-arrow">↗</span>
-  </article>
-
-</section>
+    </section>
 
     <section class="bottom-cta"><div><p class="eyebrow">NEED A LITTLE HELP?</p><h2>Ask someone who's been there.</h2><p>Connect with seniors and learn from their experience.</p></div><a class="button button-light" href="{{ url_for('ask_seniors') }}">Ask Seniors <span>→</span></a></section>
   </main>
