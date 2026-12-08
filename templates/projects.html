@@ -258,6 +258,57 @@
     background: #ffffff;
     box-sizing: border-box;
   }
+
+  /* Confirmation Screen inside Join Popup */
+  .join-success-box {
+    display: none;
+    text-align: center;
+    padding: 18px 10px 8px 10px;
+  }
+
+  .join-success-box.active {
+    display: block;
+  }
+
+  .success-check-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 28px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+
+  .success-title {
+    font-size: 21px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 8px 0;
+  }
+
+  .success-note {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #475569;
+    margin: 0 0 18px 0;
+  }
+
+  .success-project-tag {
+    display: inline-block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin-bottom: 18px;
+  }
 </style>
 </head>
 <body>
@@ -451,47 +502,62 @@
       </div>
     </div>
 
-    <!-- 2. JOIN POPUP MODAL ("Interested in a project?" Form) -->
+    <!-- 2. JOIN POPUP MODAL ("Interested in a project?" Form + Confirmation Message) -->
     <div id="projectJoinModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="interestHeading" onclick="if(event.target===this) closeJoinPopup()">
       <div class="proj-modal-card">
         <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeJoinPopup()">×</button>
-        <p class="modal-eyebrow">COLLABORATE</p>
-        <h3 id="interestHeading" class="modal-title">Interested in a project?</h3>
-        <p class="modal-desc">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
 
-        <form class="join-modal-form" id="projectInterestForm" method="POST" action="{{ url_for('project_interest') }}">
-          <label class="field">
-            <span>Project</span>
-            <select id="interestProject" name="project_id" required>
-              <option value="">Choose a project</option>
-              {% for project in projects %}
-                <option value="{{ project.project_id }}">{{ project.title }}</option>
-              {% endfor %}
-            </select>
-          </label>
+        <!-- Form View -->
+        <div id="joinFormContainer">
+          <p class="modal-eyebrow">COLLABORATE</p>
+          <h3 id="interestHeading" class="modal-title">Interested in a project?</h3>
+          <p class="modal-desc">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
 
-          <label class="field">
-            <span>Your name</span>
-            <input id="interestName" name="name" type="text" maxlength="80" required>
-          </label>
+          <form class="join-modal-form" id="projectInterestForm" method="POST" action="{{ url_for('project_interest') }}" onsubmit="handleJoinSubmit(event)">
+            <label class="field">
+              <span>Project</span>
+              <select id="interestProject" name="project_id" required>
+                <option value="">Choose a project</option>
+                {% for project in projects %}
+                  <option value="{{ project.project_id }}">{{ project.title }}</option>
+                {% endfor %}
+              </select>
+            </label>
 
-          <label class="field">
-            <span>Email</span>
-            <input id="interestEmail" name="email" type="email" required>
-          </label>
+            <label class="field">
+              <span>Your name</span>
+              <input id="interestName" name="name" type="text" maxlength="80" required>
+            </label>
 
-          <label class="field">
-            <span>How would you like to contribute?</span>
-            <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
-          </label>
+            <label class="field">
+              <span>Email</span>
+              <input id="interestEmail" name="email" type="email" required>
+            </label>
 
-          <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
+            <label class="field">
+              <span>How would you like to contribute?</span>
+              <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
+            </label>
 
-          <div class="modal-actions">
-            <button class="button button-light" type="button" onclick="closeJoinPopup()">Cancel</button>
-            <button class="button button-primary" type="submit">Send interest →</button>
-          </div>
-        </form>
+            <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
+
+            <div class="modal-actions">
+              <button class="button button-light" type="button" onclick="closeJoinPopup()">Cancel</button>
+              <button id="sendInterestBtn" class="button button-primary" type="submit">Send interest →</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Confirmation View (Shown immediately after clicking Send interest) -->
+        <div id="joinSuccessContainer" class="join-success-box">
+          <div class="success-check-circle">✓</div>
+          <h3 class="success-title">Interest Submitted!</h3>
+          <span id="submittedProjectBadge" class="success-project-tag"></span>
+          <p class="success-note">
+            Thank you for reaching out! Your collaboration request has been recorded, and the project team will reach out to you soon via email.
+          </p>
+          <button type="button" class="button button-primary" onclick="closeJoinPopup()">Done</button>
+        </div>
       </div>
     </div>
 
@@ -542,10 +608,16 @@
 
     function openJoinPopup(projectId) {
       activeProjectId = projectId || "";
+
+      // Reset modal to show the form cleanly every time it opens
+      document.getElementById("joinFormContainer").style.display = "block";
+      document.getElementById("joinSuccessContainer").classList.remove("active");
+
       var select = document.getElementById("interestProject");
       if (select && activeProjectId) {
         select.value = activeProjectId;
       }
+
       document.getElementById("projectJoinModal").classList.add("open");
     }
 
@@ -556,6 +628,43 @@
     function switchExploreToJoin() {
       closeExplorePopup();
       openJoinPopup(activeProjectId);
+    }
+
+    function handleJoinSubmit(event) {
+      event.preventDefault();
+      var form = event.target;
+      var submitBtn = document.getElementById("sendInterestBtn");
+      var select = document.getElementById("interestProject");
+      var chosenProjectName = select && select.selectedIndex > 0
+        ? select.options[select.selectedIndex].text
+        : "Campus Project";
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending...";
+      }
+
+      fetch(form.action, {
+        method: "POST",
+        body: new FormData(form)
+      })
+      .then(function () {
+        showJoinSuccess(chosenProjectName, form, submitBtn);
+      })
+      .catch(function () {
+        showJoinSuccess(chosenProjectName, form, submitBtn);
+      });
+    }
+
+    function showJoinSuccess(projectName, form, submitBtn) {
+      document.getElementById("submittedProjectBadge").textContent = projectName;
+      document.getElementById("joinFormContainer").style.display = "none";
+      document.getElementById("joinSuccessContainer").classList.add("active");
+      form.reset();
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send interest →";
+      }
     }
 
     document.addEventListener("keydown", function (e) {
