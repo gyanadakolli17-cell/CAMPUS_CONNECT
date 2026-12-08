@@ -29,10 +29,17 @@
     line-height: 1.45;
   }
 
-  .explore-join-btn {
+  .project-btn-group {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .explore-box-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 6px 13px;
     font-size: 13px;
     font-weight: 700;
@@ -44,17 +51,36 @@
     cursor: pointer;
     transition: all 0.18s ease;
     white-space: nowrap;
-    position: relative;
-    z-index: 5;
   }
 
-  .explore-join-btn:hover {
-    background: #1d4ed8;
+  .explore-box-btn:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+  }
+
+  .join-box-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
     color: #ffffff;
-    border-color: #1d4ed8;
+    background: #1d4ed8;
+    border: 1px solid #1d4ed8;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
   }
 
-  /* Project Popup Modal */
+  .join-box-btn:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+  }
+
+  /* Shared Popup Modal Backdrop & Card */
   .proj-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -74,7 +100,7 @@
   .proj-modal-card {
     background: #ffffff;
     border-radius: 18px;
-    max-width: 550px;
+    max-width: 540px;
     width: 100%;
     padding: 28px;
     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
@@ -198,6 +224,39 @@
     gap: 10px;
     margin-top: 18px;
     flex-wrap: wrap;
+  }
+
+  .join-modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .join-modal-form .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .join-modal-form .field span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .join-modal-form input,
+  .join-modal-form select,
+  .join-modal-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0f172a;
+    background: #ffffff;
+    box-sizing: border-box;
   }
 </style>
 </head>
@@ -330,13 +389,23 @@
           <div class="project-footer">
             <span class="proj-card-leads">{{ project.lead_info }}</span>
 
-            <button
-              class="explore-join-btn"
-              type="button"
-              data-project-id="{{ project.project_id }}"
-              onclick="openProjectPopup(this)">
-              Explore &amp; Join
-            </button>
+            <div class="project-btn-group">
+              <button
+                class="explore-box-btn"
+                type="button"
+                data-project-id="{{ project.project_id }}"
+                onclick="openExplorePopup(this)">
+                Explore
+              </button>
+
+              <button
+                class="join-box-btn"
+                type="button"
+                data-project-id="{{ project.project_id }}"
+                onclick="openJoinPopup('{{ project.project_id }}')">
+                Join
+              </button>
+            </div>
           </div>
 
           {% if session.get('user_id') and project.user_id == session.get('user_id') %}
@@ -353,10 +422,10 @@
 
     <p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
 
-    <!-- Project Overview & Collaboration Popup -->
-    <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeProjectPopup()">
+    <!-- 1. EXPLORE POPUP MODAL (Project Details) -->
+    <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeExplorePopup()">
       <div class="proj-modal-card">
-        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeProjectPopup()">×</button>
+        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeExplorePopup()">×</button>
         <p id="projModalTag" class="modal-eyebrow"></p>
         <h3 id="projModalTitle" class="modal-title"></h3>
         <div class="modal-badges">
@@ -376,54 +445,55 @@
         </div>
 
         <div class="modal-actions">
-          <button type="button" class="button button-light" onclick="closeProjectPopup()">Close</button>
-          <button type="button" class="button button-primary" onclick="joinSelectedProject()">Apply / Join Team →</button>
+          <button type="button" class="button button-light" onclick="closeExplorePopup()">Close</button>
+          <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
         </div>
       </div>
     </div>
 
-    <section class="project-interest" id="interest-form" aria-labelledby="interestHeading" hidden>
-      <div class="project-interest-heading">
-        <p class="eyebrow">COLLABORATE</p>
-        <h2 id="interestHeading">Interested in a project?</h2>
-        <p class="muted">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
+    <!-- 2. JOIN POPUP MODAL ("Interested in a project?" Form) -->
+    <div id="projectJoinModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="interestHeading" onclick="if(event.target===this) closeJoinPopup()">
+      <div class="proj-modal-card">
+        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeJoinPopup()">×</button>
+        <p class="modal-eyebrow">COLLABORATE</p>
+        <h3 id="interestHeading" class="modal-title">Interested in a project?</h3>
+        <p class="modal-desc">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
+
+        <form class="join-modal-form" id="projectInterestForm" method="POST" action="{{ url_for('project_interest') }}">
+          <label class="field">
+            <span>Project</span>
+            <select id="interestProject" name="project_id" required>
+              <option value="">Choose a project</option>
+              {% for project in projects %}
+                <option value="{{ project.project_id }}">{{ project.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Your name</span>
+            <input id="interestName" name="name" type="text" maxlength="80" required>
+          </label>
+
+          <label class="field">
+            <span>Email</span>
+            <input id="interestEmail" name="email" type="email" required>
+          </label>
+
+          <label class="field">
+            <span>How would you like to contribute?</span>
+            <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
+          </label>
+
+          <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
+
+          <div class="modal-actions">
+            <button class="button button-light" type="button" onclick="closeJoinPopup()">Cancel</button>
+            <button class="button button-primary" type="submit">Send interest →</button>
+          </div>
+        </form>
       </div>
-
-      <form class="project-interest-form" id="projectInterestForm"
-          method="POST" action="{{ url_for('project_interest') }}">
-        <label class="field">
-          <span>Project</span>
-          <select id="interestProject" name="project_id" required>
-            <option value="">Choose a project</option>
-            {% for project in projects %}
-              <option value="{{ project.project_id }}">{{ project.title }}</option>
-            {% endfor %}
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Your name</span>
-          <input id="interestName" name="name" type="text" maxlength="80" required>
-        </label>
-
-        <label class="field">
-          <span>Email</span>
-          <input id="interestEmail" name="email" type="email" required>
-        </label>
-
-        <label class="field">
-          <span>How would you like to contribute?</span>
-          <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
-        </label>
-
-        <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
-
-        <div class="interest-actions">
-          <button class="button button-primary" type="submit">Send interest →</button>
-          <button class="button button-light" id="closeInterestForm" type="button">Cancel</button>
-        </div>
-      </form>
-    </section>
+    </div>
 
     <section class="bottom-cta"><div><p class="eyebrow">HAVE AN IDEA?</p><h2>Your project could be next.</h2><p>Share your work and inspire someone else to start building.</p></div><a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a></section>
   </main>
@@ -433,7 +503,7 @@
   <script>
     var activeProjectId = "";
 
-    function openProjectPopup(btn) {
+    function openExplorePopup(btn) {
       var card = btn.closest(".project-card");
       if (!card) return;
 
@@ -466,25 +536,33 @@
       document.getElementById("projectExploreModal").classList.add("open");
     }
 
-    function closeProjectPopup() {
+    function closeExplorePopup() {
       document.getElementById("projectExploreModal").classList.remove("open");
     }
 
-    function joinSelectedProject() {
-      closeProjectPopup();
-      var interestSection = document.getElementById("interest-form");
-      var interestSelect = document.getElementById("interestProject");
-      if (interestSection) {
-        interestSection.hidden = false;
-        if (interestSelect && activeProjectId) {
-          interestSelect.value = activeProjectId;
-        }
-        interestSection.scrollIntoView({ behavior: "smooth", block: "center" });
+    function openJoinPopup(projectId) {
+      activeProjectId = projectId || "";
+      var select = document.getElementById("interestProject");
+      if (select && activeProjectId) {
+        select.value = activeProjectId;
       }
+      document.getElementById("projectJoinModal").classList.add("open");
+    }
+
+    function closeJoinPopup() {
+      document.getElementById("projectJoinModal").classList.remove("open");
+    }
+
+    function switchExploreToJoin() {
+      closeExplorePopup();
+      openJoinPopup(activeProjectId);
     }
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeProjectPopup();
+      if (e.key === "Escape") {
+        closeExplorePopup();
+        closeJoinPopup();
+      }
     });
   </script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
