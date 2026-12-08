@@ -1,251 +1,604 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Projects | Campus Connect</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet"
-      href="{{ url_for('static', filename='style.css') }}">
-  <!-- Senior Projects Showcase styling by A -->
-<style>
-  .tech-stack-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 10px 0 12px 0;
-  }
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .project-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
 
-  .tech-chip {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(15, 23, 42, 0.05);
-    color: inherit;
-  }
+    .project-action-btn:hover {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
 
-  .roles-needed {
-    font-size: 13px;
-    margin: 0 0 12px 0;
-    line-height: 1.45;
-  }
-</style>
+    /* Popup Modal Styles */
+    .proj-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .proj-modal-backdrop.open {
+      display: flex;
+    }
+
+    .proj-modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 560px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+      position: relative;
+      animation: modalPop 0.2s ease-out;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .modal-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #1d4ed8;
+      text-transform: uppercase;
+      margin: 0 0 6px 0;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .modal-status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .modal-lead-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .modal-summary {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #475569;
+      margin: 0 0 16px 0;
+    }
+
+    .modal-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 0 0 16px 0;
+    }
+
+    .modal-box-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-box ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #1e293b;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .modal-box li {
+      margin-bottom: 5px;
+    }
+
+    .modal-tech-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .modal-tech-chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
-  
-  {% include "_navbar.html" %}
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="Campus Connect home">
+      <span class="brand-mark">C</span>
+      <span>Campus Connect</span>
+    </a>
+
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+    <nav class="main-nav">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('information') }}">Information</a>
+      <a href="{{ url_for('ask_seniors') }}">Ask Seniors</a>
+      <a class="active" href="{{ url_for('projects') }}">Projects</a>
+      <a href="{{ url_for('seniors') }}">Senior Directory</a>
+      {% if session.get('user_id') %}
+        <span>Welcome, {{ session.get('user_name') }}</span>
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a class="nav-login" href="{{ url_for('login') }}">Log in</a>
+        <a class="nav-cta" href="{{ url_for('register') }}">Join the community</a>
+      {% endif %}
+    </nav>
+  </header>
 
   <main class="page-shell">
     <section class="page-heading">
-      <p class="eyebrow">STUDENT SHOWCASE</p><h1>Ideas become projects.</h1>
+      <p class="eyebrow">STUDENT SHOWCASE</p>
+      <h1>Ideas become projects.</h1>
       <p class="page-subtitle">Explore what students are building, get inspired and find opportunities to collaborate.</p>
     </section>
 
-    <section class="project-intro">
+    <section class="section-banner">
       <div>
         <span class="pill pill-blue">BUILT BY STUDENTS</span>
         <h2>Discover projects across campus.</h2>
         <p>A shared space to showcase ideas, learn from peers and connect with people who enjoy building things.</p>
       </div>
-
       {% if session.get('user_id') %}
-        <a class="button button-primary" href="#add-project-form">+ Share your project</a>
+        <a class="button button-primary" href="#share-project-form">+ Share a Project</a>
       {% else %}
         <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
       {% endif %}
     </section>
-    
-    
-{% if session.get('user_id') %}
-<section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
 
-  <div class="project-interest-heading">
-    <p class="eyebrow">SHARE YOUR WORK</p>
-    <h2 id="addProjectHeading">Add your project</h2>
-    <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
-  </div>
-
-  <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
-
-    <label class="field">
-      <span>Project title *</span>
-      <input type="text" name="title" maxlength="120" required>
-    </label>
-
-    <label class="field">
-      <span>Project category *</span>
-      <select name="domain" required>
-        <option value="">Choose a category</option>
-        <option value="Web Development">Web Development</option>
-        <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence & Machine Learning</option>
-        <option value="Data Science">Data Science</option>
-        <option value="Cybersecurity">Cybersecurity</option>
-        <option value="IoT & Embedded Systems">IoT & Embedded Systems</option>
-        <option value="App Development">App Development</option>
-        <option value="Robotics">Robotics</option>
-        <option value="Electronics & Hardware">Electronics & Hardware</option>
-        <option value="Design & UI/UX">Design & UI/UX</option>
-        <option value="Social Impact">Social Impact</option>
-        <option value="Research">Research</option>
-        <option value="Other">Other</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span>Project description *</span>
-      <textarea name="description" maxlength="1500" rows="4" required></textarea>
-    </label>
-
-    <label class="field">
-      <span>Technologies used</span>
-      <input type="text" name="tech_stack" maxlength="300"
-             placeholder="Example: Python, Flask, HTML, CSS">
-    </label>
-
-    <label class="field">
-      <span>Department</span>
-      <input type="text" name="department" maxlength="100"
-             placeholder="Example: Computer Science">
-    </label>
-
-    <label class="field">
-      <span>Year of study</span>
-      <input type="text" name="year" maxlength="40"
-             placeholder="Example: 1st Year">
-    </label>
-
-    <label class="field">
-      <span>Are you looking for collaborators?</span>
-      <select name="seeking">
-        <option value="No">No</option>
-        <option value="Yes">Yes</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span>What roles are you looking for?</span>
-      <input type="text" name="roles" maxlength="300"
-             placeholder="Example: Frontend developer, UI designer">
-    </label>
-
-    <div class="interest-actions">
-      <button class="button button-primary" type="submit">Publish project</button>
-    </div>
-
-  </form>
-</section>
-{% endif %}
-   
-
-<section class="card-grid three-col" id="projectGrid">
-
-  {% for project in projects %}
-
-  <article class="content-card project-card" data-category="{{ project.category }}">
-
-    <div class="project-visual {{ project.visual_class }}">
-      <span>{{ "%02d"|format(loop.index) }}</span>
-      <b>{{ project.visual_label }}</b>
-      <div class="visual-symbol">◇</div>
-    </div>
-
-    <div class="project-card-body">
-
-      <div class="card-tags">
-        <span class="pill">{{ project.tag_label }}</span>
-        <span class="muted small">{{ project.availability }}</span>
-      </div>
-
-      <h3>{{ project.title }}</h3>
-
-      <p>{{ project.description }}</p>
-
-      <div class="tech-stack-row">
-        {% for tech in project.tech_stack.split(',') %}
-          <span class="tech-chip">{{ tech.strip() }}</span>
-        {% endfor %}
-      </div>
-
-      <p class="roles-needed">
-        <strong>Roles Needed:</strong> {{ project.roles_needed }}
-      </p>
-
-      <div class="project-footer">
-        <span>{{ project.lead_info }}</span>
-
-        <button
-          class="text-link project-interest-trigger"
-          type="button"
-          data-project="{{ project.title }}"
-          aria-controls="interest-form"
-          aria-expanded="false">
-          I'm interested →
-        </button>
-      </div>
-
-      {% if session.get('user_id') and project.user_id == session.get('user_id') %}
-        <form method="POST"
-              action="{{ url_for('delete_project', project_id=project.project_id) }}"
-              onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
-          <button class="button button-light" type="submit">Delete project</button>
+    {% if session.get('user_id') %}
+    <section id="share-project-form" class="section-block">
+      <div class="content-card">
+        <h3>Post a New Campus Project</h3>
+        <form method="POST" action="{{ url_for('projects') }}" class="stack-form">
+          <input type="text" name="title" placeholder="Project Title" required>
+          <input type="text" name="domain" placeholder="Domain (e.g., AI/ML, Web Dev, IoT)" required>
+          <textarea name="description" rows="3" placeholder="Brief description of what you are building and roles needed..." required></textarea>
+          <input type="text" name="tech_stack" placeholder="Tech Stack (comma separated, e.g., Python, Flask, React)" required>
+          <button type="submit" class="button button-primary">Publish Project</button>
         </form>
-      {% endif %}
+      </div>
+    </section>
+    {% endif %}
 
+    <section class="section-block">
+      <div class="card-grid three-col">
+        <!-- Project 01 -->
+        <article class="project-card">
+          <div class="project-thumb thumb-blue">
+            <span>01</span>
+            <strong>AR/VR &amp; AI/ML</strong>
+          </div>
+          <div class="project-body">
+            <div class="project-meta">
+              <span>AR/VR &amp; AI/ML</span>
+              <span>Open for 1st/2nd Year</span>
+            </div>
+            <h3>VR Lab Simulator (Team XANDER)</h3>
+            <p>An immersive virtual reality laboratory simulator designed to improve accessibility, safety, and hands-on learning for engineering experiments without physical lab hazards.</p>
+            <div class="tag-row">
+              <span class="tag">Unity</span>
+              <span class="tag">C#</span>
+              <span class="tag">Blender</span>
+              <span class="tag">OpenXR</span>
+              <span class="tag">Python</span>
+            </div>
+            <p class="small muted"><strong>Roles Needed:</strong> Looking for 2 helpers in 3D asset modeling and UI/UX testing.</p>
+            <div class="project-footer">
+              <span>Leads: Mujawar Zaid, Deepthi Buchupalli &amp; Samarth Pasalkar (AIML — 1st Prize, INNOVATEX 4.0)</span>
+              <button type="button" class="project-action-btn" data-project="vr-lab">View &amp; Join</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 02 -->
+        <article class="project-card">
+          <div class="project-thumb thumb-teal">
+            <span>02</span>
+            <strong>IOT / HARDWARE</strong>
+          </div>
+          <div class="project-body">
+            <div class="project-meta">
+              <span>IoT / Hardware &amp; AI/ML</span>
+              <span>2 Spots Available</span>
+            </div>
+            <h3>Authentix — Smart IoT Security &amp; Verification System</h3>
+            <p>A hardware-software integrated authentication solution built to prevent unauthorized access and tampering in connected environments.</p>
+            <div class="tag-row">
+              <span class="tag">Python</span>
+              <span class="tag">Embedded C</span>
+              <span class="tag">Arduino/ESP32</span>
+              <span class="tag">MQTT</span>
+              <span class="tag">Machine Learning</span>
+            </div>
+            <p class="small muted"><strong>Roles Needed:</strong> Seeking juniors interested in sensor integration and backend dashboard development.</p>
+            <div class="project-footer">
+              <span>Leads: Milan Ashutosh Sharma, Talha &amp; Aryan R (CSE &amp; AIML — IoT Track Winners, NMIT Hacks)</span>
+              <button type="button" class="project-action-btn" data-project="authentix">View &amp; Join</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 03 -->
+        <article class="project-card">
+          <div class="project-thumb thumb-amber">
+            <span>03</span>
+            <strong>CYBERSECURITY &amp; WEB</strong>
+          </div>
+          <div class="project-body">
+            <div class="project-meta">
+              <span>Cybersecurity &amp; Web Dev</span>
+              <span>Open for 2nd Year</span>
+            </div>
+            <h3>CyberShield — Interactive Phishing Defense Simulator</h3>
+            <p>An interactive training platform that educates students and users on cyber hygiene through simulated phishing scenarios.</p>
+            <div class="tag-row">
+              <span class="tag">Python</span>
+              <span class="tag">React</span>
+              <span class="tag">Node.js</span>
+              <span class="tag">NLP</span>
+              <span class="tag">HTML/CSS</span>
+            </div>
+            <p class="small muted"><strong>Roles Needed:</strong> Looking for 1 frontend helper to build interactive scenario cards.</p>
+            <div class="project-footer">
+              <span>Leads: Richard Li M, Jaswantha Reddy, Sushant G &amp; Y Uday Kumar (CSE — KCSynergy 2.0 Winners)</span>
+              <button type="button" class="project-action-btn" data-project="cybershield">View &amp; Join</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 04 -->
+        <article class="project-card">
+          <div class="project-thumb thumb-blue">
+            <span>04</span>
+            <strong>AI/ML &amp; CLOUD</strong>
+          </div>
+          <div class="project-body">
+            <div class="project-meta">
+              <span>AI/ML &amp; Cloud Security</span>
+              <span>Open for 2nd/3rd Year</span>
+            </div>
+            <h3>CyberGuard-AI — Explainable Threat Detection System</h3>
+            <p>Uses Graph Neural Networks (GNNs) to detect cyberattacks across IoT and cloud networks while providing human-readable explanations.</p>
+            <div class="tag-row">
+              <span class="tag">Python</span>
+              <span class="tag">PyTorch Geometric (GNNs)</span>
+              <span class="tag">Docker</span>
+              <span class="tag">Cloud APIs</span>
+              <span class="tag">Explainable AI</span>
+            </div>
+            <p class="small muted"><strong>Roles Needed:</strong> Looking for 1 backend or React helper to build a live alert dashboard.</p>
+            <div class="project-footer">
+              <span>Leads: Mujawar Zaid, Deepthi Buchupalli &amp; Samarth Pasalkar (AIML — 1st Prize, INNOVATEX 4.0)</span>
+              <button type="button" class="project-action-btn" data-project="cyberguard">View &amp; Join</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Project 05 -->
+        <article class="project-card">
+          <div class="project-thumb thumb-indigo">
+            <span>05</span>
+            <strong>AI/ML &amp; NLP</strong>
+          </div>
+          <div class="project-body">
+            <div class="project-meta">
+              <span>AI/ML &amp; NLP</span>
+              <span>2 Spots Available</span>
+            </div>
+            <h3>High-Speed Multilingual SMS &amp; Threat Classifier</h3>
+            <p>A transformer-based classification pipeline designed to filter multilingual messages.</p>
+            <div class="tag-row">
+              <span class="tag">Python</span>
+              <span class="tag">Hugging Face Transformers</span>
+              <span class="tag">PyTorch</span>
+              <span class="tag">FastAPI</span>
+              <span class="tag">ONNX</span>
+            </div>
+            <p class="small muted"><strong>Roles Needed:</strong> Seeking juniors interested in dataset annotation and model optimization.</p>
+            <div class="project-footer">
+              <span>Leads: Milan Ashutosh Sharma, Talha &amp; Aryan R (CSE &amp; AIML — Winners, NMIT Hacks)</span>
+              <button type="button" class="project-action-btn" data-project="sms-classifier">View &amp; Join</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Dynamic Projects Submitted by Students -->
+        {% if projects %}
+          {% for proj in projects %}
+          <article class="project-card">
+            <div class="project-thumb thumb-teal">
+              <span>NEW</span>
+              <strong>{{ proj['domain'] }}</strong>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span>{{ proj['domain'] }}</span>
+                <span>Open for Collaboration</span>
+              </div>
+              <h3>{{ proj['title'] }}</h3>
+              <p>{{ proj['description'] }}</p>
+              <div class="tag-row">
+                {% for tech in proj['tech_stack'].split(',') %}
+                  <span class="tag">{{ tech.strip() }}</span>
+                {% endfor %}
+              </div>
+              <div class="project-footer">
+                <span>Posted by {{ proj['author_name'] }}</span>
+                <button
+                  type="button"
+                  class="project-action-btn dynamic-proj-btn"
+                  data-title="{{ proj['title'] }}"
+                  data-domain="{{ proj['domain'] }}"
+                  data-description="{{ proj['description'] }}"
+                  data-tech="{{ proj['tech_stack'] }}"
+                  data-author="{{ proj['author_name'] }}">
+                  View &amp; Join
+                </button>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <!-- Project Collaboration Popup Modal -->
+  <div id="projectModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle">
+    <div class="proj-modal-card">
+      <button type="button" id="closeProjModalBtn" class="modal-close-btn" aria-label="Close popup">×</button>
+      <p id="projModalDomain" class="modal-eyebrow"></p>
+      <h3 id="projModalTitle" class="modal-title"></h3>
+      <div class="modal-badge-row">
+        <span id="projModalStatus" class="modal-status-pill"></span>
+        <span id="projModalLeads" class="modal-lead-pill"></span>
+      </div>
+      <p id="projModalSummary" class="modal-summary"></p>
+
+      <div class="modal-box">
+        <p class="modal-box-label">What You Will Build &amp; Learn</p>
+        <ul id="projModalHighlights"></ul>
+      </div>
+
+      <div class="modal-box">
+        <p class="modal-box-label">Tech Stack &amp; Tools</p>
+        <div id="projModalTech" class="modal-tech-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="projModalCloseSecondary" class="button button-light">Close</button>
+        <a class="button button-light" href="{{ url_for('seniors') }}">Find Team Leads</a>
+        <a class="button button-primary" href="{{ url_for('ask_seniors') }}">Connect via Ask Seniors →</a>
+      </div>
     </div>
-  </article>
-
-  {% endfor %}
-
-</section>
-
-<p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
-<section class="project-interest" id="interest-form" aria-labelledby="interestHeading" hidden>
-  <div class="project-interest-heading">
-    <p class="eyebrow">COLLABORATE</p>
-    <h2 id="interestHeading">Interested in a project?</h2>
-    <p class="muted">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
   </div>
 
-  <form class="project-interest-form" id="projectInterestForm"
-      method="POST" action="{{ url_for('project_interest') }}">
-    <label class="field">
-      <span>Project</span>
-      <select id="interestProject" name="project_id" required>
-        <option value="">Choose a project</option>
-        {% for project in projects %}
-          <option value="{{ project.project_id }}">{{ project.title }}</option>
-        {% endfor %}
-      </select>
-    </label>
-
-    <label class="field">
-      <span>Your name</span>
-      <input id="interestName" name="name" type="text" maxlength="80" required>
-    </label>
-
-    <label class="field">
-      <span>Email</span>
-      <input id="interestEmail" name="email" type="email" required>
-    </label>
-
-    <label class="field">
-      <span>How would you like to contribute?</span>
-      <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
-    </label>
-
-    <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
-
-    <div class="interest-actions">
-      <button class="button button-primary" type="submit">Send interest →</button>
-      <button class="button button-light" id="closeInterestForm" type="button">Cancel</button>
-    </div>
-  </form>
-</section>
-
-    <section class="bottom-cta"><div><p class="eyebrow">HAVE AN IDEA?</p><h2>Your project could be next.</h2><p>Share your work and inspire someone else to start building.</p></div><a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a></section>
-  </main>
-  <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
+  <footer class="site-footer">
+    <span>© 2026 Campus Connect</span>
+    <span>Learn together. Grow together.</span>
+  </footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    (function () {
+      const projectCatalog = {
+        "vr-lab": {
+          domain: "AR/VR & AI/ML",
+          title: "VR Lab Simulator (Team XANDER)",
+          status: "Open for 1st/2nd Year",
+          leads: "Leads: Mujawar Zaid, Deepthi Buchupalli & Samarth Pasalkar (1st Prize, INNOVATEX 4.0)",
+          summary: "An immersive virtual reality laboratory simulator built to make engineering lab experiments accessible, repeatable, and completely safe without expensive physical equipment.",
+          highlights: [
+            "Open Roles: 2 student helpers for 3D lab equipment modeling in Blender and Unity UI/UX testing.",
+            "Great entry point for 1st- and 2nd-year students who want hands-on spatial computing experience.",
+            "Mentored directly by the INNOVATEX 4.0 1st-prize winning AIML team."
+          ],
+          tech: ["Unity", "C#", "Blender", "OpenXR", "Python"]
+        },
+        "authentix": {
+          domain: "IoT / Hardware & AI/ML",
+          title: "Authentix — Smart IoT Security & Verification System",
+          status: "2 Spots Available",
+          leads: "Leads: Milan Ashutosh Sharma, Talha & Aryan R (IoT Track Winners, NMIT Hacks)",
+          summary: "A hardware-software integrated authentication framework that secures connected IoT devices against unauthorized access and physical tampering.",
+          highlights: [
+            "Open Roles: Juniors interested in microcontroller sensor integration and real-time backend dashboards.",
+            "Learn end-to-end hardware-to-cloud communication using ESP32, MQTT, and anomaly detection.",
+            "Guided by NMIT Hacks IoT track winners from CSE & AIML."
+          ],
+          tech: ["Python", "Embedded C", "Arduino/ESP32", "MQTT", "Machine Learning"]
+        },
+        "cybershield": {
+          domain: "Cybersecurity & Web Dev",
+          title: "CyberShield — Interactive Phishing Defense Simulator",
+          status: "Open for 2nd Year",
+          leads: "Leads: Richard Li M, Jaswantha Reddy, Sushant G & Y Uday Kumar (KCSynergy 2.0 Winners)",
+          summary: "An interactive cyber-awareness platform that trains students to spot deceptive links, social engineering traps, and phishing attacks through realistic simulations.",
+          highlights: [
+            "Open Roles: 1 frontend developer to design responsive interactive scenario cards and quiz feedback.",
+            "Combines modern React interfaces with NLP-assisted phishing pattern detection.",
+            "Built by the KCSynergy 2.0 winning team in CSE."
+          ],
+          tech: ["Python", "React", "Node.js", "NLP", "HTML/CSS"]
+        },
+        "cyberguard": {
+          domain: "AI/ML & Cloud Security",
+          title: "CyberGuard-AI — Explainable Threat Detection System",
+          status: "Open for 2nd/3rd Year",
+          leads: "Leads: Mujawar Zaid, Deepthi Buchupalli & Samarth Pasalkar (1st Prize, INNOVATEX 4.0)",
+          summary: "Uses Graph Neural Networks (GNNs) to detect complex cyberattacks across IoT and cloud networks while generating clear, human-readable explanations for security alerts.",
+          highlights: [
+            "Open Roles: 1 backend or React developer to build a live network threat visualization dashboard.",
+            "Gain practical exposure to PyTorch Geometric, Explainable AI (XAI), and containerized deployment.",
+            "Ideal for students targeting AI research or cybersecurity internships."
+          ],
+          tech: ["Python", "PyTorch Geometric (GNNs)", "Docker", "Cloud APIs", "Explainable AI"]
+        },
+        "sms-classifier": {
+          domain: "AI/ML & NLP",
+          title: "High-Speed Multilingual SMS & Threat Classifier",
+          status: "2 Spots Available",
+          leads: "Leads: Milan Ashutosh Sharma, Talha & Aryan R (Winners, NMIT Hacks)",
+          summary: "A lightweight, low-latency transformer pipeline engineered to detect spam and malicious threats across English and Indian regional/multilingual messages.",
+          highlights: [
+            "Open Roles: Juniors interested in multilingual dataset annotation, benchmarking, and ONNX optimization.",
+            "Learn how to fine-tune Hugging Face models and deploy fast inference APIs with FastAPI.",
+            "Collaborate directly with multi-hackathon winning seniors."
+          ],
+          tech: ["Python", "Hugging Face Transformers", "PyTorch", "FastAPI", "ONNX"]
+        }
+      };
+
+      const modal = document.getElementById("projectModal");
+      const domainEl = document.getElementById("projModalDomain");
+      const titleEl = document.getElementById("projModalTitle");
+      const statusEl = document.getElementById("projModalStatus");
+      const leadsEl = document.getElementById("projModalLeads");
+      const summaryEl = document.getElementById("projModalSummary");
+      const highlightsEl = document.getElementById("projModalHighlights");
+      const techEl = document.getElementById("projModalTech");
+
+      function renderModal(data) {
+        domainEl.textContent = data.domain;
+        titleEl.textContent = data.title;
+        statusEl.textContent = data.status;
+        leadsEl.textContent = data.leads;
+        summaryEl.textContent = data.summary;
+        highlightsEl.innerHTML = data.highlights.map(item => "<li>" + item + "</li>").join("");
+        techEl.innerHTML = data.tech.map(t => "<span class='modal-tech-chip'>" + t + "</span>").join("");
+        modal.classList.add("open");
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+      }
+
+      document.querySelectorAll(".project-action-btn[data-project]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-project");
+          if (projectCatalog[key]) renderModal(projectCatalog[key]);
+        });
+      });
+
+      document.querySelectorAll(".dynamic-proj-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const techList = (btn.getAttribute("data-tech") || "")
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+          renderModal({
+            domain: btn.getAttribute("data-domain") || "CAMPUS PROJECT",
+            title: btn.getAttribute("data-title") || "Student Project",
+            status: "Open for Collaboration",
+            leads: "Posted by " + (btn.getAttribute("data-author") || "BMSIT&M Student"),
+            summary: btn.getAttribute("data-description") || "",
+            highlights: [
+              "Reach out to the project creator via Ask Seniors or the Senior Directory to join the team.",
+              "Collaborate on architecture, testing, and campus showcase demos."
+            ],
+            tech: techList.length ? techList : ["Open Stack"]
+          });
+        });
+      });
+
+      document.getElementById("closeProjModalBtn").addEventListener("click", closeModal);
+      document.getElementById("projModalCloseSecondary").addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+      });
+    })();
+  </script>
 </body>
 </html>
