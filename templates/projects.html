@@ -5,9 +5,7 @@
   <title>Projects | Campus Connect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet"
-      href="{{ url_for('static', filename='style.css') }}">
-  <!-- Senior Projects Showcase styling by A -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <style>
   .tech-stack-row {
     display: flex;
@@ -46,6 +44,8 @@
     cursor: pointer;
     transition: all 0.18s ease;
     white-space: nowrap;
+    position: relative;
+    z-index: 5;
   }
 
   .explore-join-btn:hover {
@@ -58,17 +58,17 @@
   .proj-modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.55);
+    background: rgba(15, 23, 42, 0.6);
     backdrop-filter: blur(4px);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    z-index: 1000;
+    z-index: 9999;
   }
 
   .proj-modal-backdrop.open {
-    display: flex;
+    display: flex !important;
   }
 
   .proj-modal-card {
@@ -77,16 +77,10 @@
     max-width: 550px;
     width: 100%;
     padding: 28px;
-    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
     position: relative;
-    animation: modalPop 0.2s ease-out;
     max-height: 90vh;
     overflow-y: auto;
-  }
-
-  @keyframes modalPop {
-    from { opacity: 0; transform: translateY(10px) scale(0.97); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   .modal-close-btn {
@@ -231,224 +225,268 @@
       {% endif %}
     </section>
     
-    
-{% if session.get('user_id') %}
-<section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
-
-  <div class="project-interest-heading">
-    <p class="eyebrow">SHARE YOUR WORK</p>
-    <h2 id="addProjectHeading">Add your project</h2>
-    <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
-  </div>
-
-  <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
-
-    <label class="field">
-      <span>Project title *</span>
-      <input type="text" name="title" maxlength="120" required>
-    </label>
-
-    <label class="field">
-      <span>Project category *</span>
-      <select name="domain" required>
-        <option value="">Choose a category</option>
-        <option value="Web Development">Web Development</option>
-        <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence & Machine Learning</option>
-        <option value="Data Science">Data Science</option>
-        <option value="Cybersecurity">Cybersecurity</option>
-        <option value="IoT & Embedded Systems">IoT & Embedded Systems</option>
-        <option value="App Development">App Development</option>
-        <option value="Robotics">Robotics</option>
-        <option value="Electronics & Hardware">Electronics & Hardware</option>
-        <option value="Design & UI/UX">Design & UI/UX</option>
-        <option value="Social Impact">Social Impact</option>
-        <option value="Research">Research</option>
-        <option value="Other">Other</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span>Project description *</span>
-      <textarea name="description" maxlength="1500" rows="4" required></textarea>
-    </label>
-
-    <label class="field">
-      <span>Technologies used</span>
-      <input type="text" name="tech_stack" maxlength="300"
-             placeholder="Example: Python, Flask, HTML, CSS">
-    </label>
-
-    <label class="field">
-      <span>Department</span>
-      <input type="text" name="department" maxlength="100"
-             placeholder="Example: Computer Science">
-    </label>
-
-    <label class="field">
-      <span>Year of study</span>
-      <input type="text" name="year" maxlength="40"
-             placeholder="Example: 1st Year">
-    </label>
-
-    <label class="field">
-      <span>Are you looking for collaborators?</span>
-      <select name="seeking">
-        <option value="No">No</option>
-        <option value="Yes">Yes</option>
-      </select>
-    </label>
-
-    <label class="field">
-      <span>What roles are you looking for?</span>
-      <input type="text" name="roles" maxlength="300"
-             placeholder="Example: Frontend developer, UI designer">
-    </label>
-
-    <div class="interest-actions">
-      <button class="button button-primary" type="submit">Publish project</button>
-    </div>
-
-  </form>
-</section>
-{% endif %}
-   
-
-<section class="card-grid three-col" id="projectGrid">
-
-  {% for project in projects %}
-
-  <article class="content-card project-card" data-category="{{ project.category }}">
-
-    <div class="project-visual {{ project.visual_class }}">
-      <span>{{ "%02d"|format(loop.index) }}</span>
-      <b>{{ project.visual_label }}</b>
-      <div class="visual-symbol">◇</div>
-    </div>
-
-    <div class="project-card-body">
-
-      <div class="card-tags">
-        <span class="pill">{{ project.tag_label }}</span>
-        <span class="muted small">{{ project.availability }}</span>
+    {% if session.get('user_id') %}
+    <section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
+      <div class="project-interest-heading">
+        <p class="eyebrow">SHARE YOUR WORK</p>
+        <h2 id="addProjectHeading">Add your project</h2>
+        <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
       </div>
 
-      <h3>{{ project.title }}</h3>
+      <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
+        <label class="field">
+          <span>Project title *</span>
+          <input type="text" name="title" maxlength="120" required>
+        </label>
 
-      <p>{{ project.description }}</p>
+        <label class="field">
+          <span>Project category *</span>
+          <select name="domain" required>
+            <option value="">Choose a category</option>
+            <option value="Web Development">Web Development</option>
+            <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence & Machine Learning</option>
+            <option value="Data Science">Data Science</option>
+            <option value="Cybersecurity">Cybersecurity</option>
+            <option value="IoT & Embedded Systems">IoT & Embedded Systems</option>
+            <option value="App Development">App Development</option>
+            <option value="Robotics">Robotics</option>
+            <option value="Electronics & Hardware">Electronics & Hardware</option>
+            <option value="Design & UI/UX">Design & UI/UX</option>
+            <option value="Social Impact">Social Impact</option>
+            <option value="Research">Research</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
 
-      <div class="tech-stack-row">
-        {% for tech in project.tech_stack.split(',') %}
-          <span class="tech-chip">{{ tech.strip() }}</span>
-        {% endfor %}
+        <label class="field">
+          <span>Project description *</span>
+          <textarea name="description" maxlength="1500" rows="4" required></textarea>
+        </label>
+
+        <label class="field">
+          <span>Technologies used</span>
+          <input type="text" name="tech_stack" maxlength="300" placeholder="Example: Python, Flask, HTML, CSS">
+        </label>
+
+        <label class="field">
+          <span>Department</span>
+          <input type="text" name="department" maxlength="100" placeholder="Example: Computer Science">
+        </label>
+
+        <label class="field">
+          <span>Year of study</span>
+          <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
+        </label>
+
+        <label class="field">
+          <span>Are you looking for collaborators?</span>
+          <select name="seeking">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>What roles are you looking for?</span>
+          <input type="text" name="roles" maxlength="300" placeholder="Example: Frontend developer, UI designer">
+        </label>
+
+        <div class="interest-actions">
+          <button class="button button-primary" type="submit">Publish project</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card-grid three-col" id="projectGrid">
+      {% for project in projects %}
+      <article class="content-card project-card" data-category="{{ project.category }}">
+        <div class="project-visual {{ project.visual_class }}">
+          <span>{{ "%02d"|format(loop.index) }}</span>
+          <b>{{ project.visual_label }}</b>
+          <div class="visual-symbol">◇</div>
+        </div>
+
+        <div class="project-card-body">
+          <div class="card-tags">
+            <span class="pill">{{ project.tag_label }}</span>
+            <span class="muted small">{{ project.availability }}</span>
+          </div>
+
+          <h3 class="proj-card-title">{{ project.title }}</h3>
+
+          <p class="proj-card-desc">{{ project.description }}</p>
+
+          <div class="tech-stack-row">
+            {% for tech in project.tech_stack.split(',') %}
+              <span class="tech-chip">{{ tech.strip() }}</span>
+            {% endfor %}
+          </div>
+
+          <p class="roles-needed">
+            <strong>Roles Needed:</strong> <span class="proj-card-roles">{{ project.roles_needed }}</span>
+          </p>
+
+          <div class="project-footer">
+            <span class="proj-card-leads">{{ project.lead_info }}</span>
+
+            <button
+              class="explore-join-btn"
+              type="button"
+              data-project-id="{{ project.project_id }}"
+              onclick="openProjectPopup(this)">
+              Explore &amp; Join
+            </button>
+          </div>
+
+          {% if session.get('user_id') and project.user_id == session.get('user_id') %}
+            <form method="POST"
+                  action="{{ url_for('delete_project', project_id=project.project_id) }}"
+                  onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
+              <button class="button button-light" type="submit">Delete project</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
+
+    <!-- Project Overview & Collaboration Popup -->
+    <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeProjectPopup()">
+      <div class="proj-modal-card">
+        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeProjectPopup()">×</button>
+        <p id="projModalTag" class="modal-eyebrow"></p>
+        <h3 id="projModalTitle" class="modal-title"></h3>
+        <div class="modal-badges">
+          <span id="projModalAvailability" class="modal-pill-green"></span>
+          <span id="projModalLeads" class="modal-pill-gray"></span>
+        </div>
+        <p id="projModalDescription" class="modal-desc"></p>
+
+        <div class="modal-detail-box">
+          <p class="modal-box-heading">Open Roles &amp; How You Can Contribute</p>
+          <p id="projModalRoles" class="modal-box-text"></p>
+        </div>
+
+        <div class="modal-detail-box">
+          <p class="modal-box-heading">Technologies &amp; Tools</p>
+          <div id="projModalTech" class="modal-tech-wrap"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="button button-light" onclick="closeProjectPopup()">Close</button>
+          <button type="button" class="button button-primary" onclick="joinSelectedProject()">Apply / Join Team →</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="project-interest" id="interest-form" aria-labelledby="interestHeading" hidden>
+      <div class="project-interest-heading">
+        <p class="eyebrow">COLLABORATE</p>
+        <h2 id="interestHeading">Interested in a project?</h2>
+        <p class="muted">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
       </div>
 
-      <p class="roles-needed">
-        <strong>Roles Needed:</strong> {{ project.roles_needed }}
-      </p>
+      <form class="project-interest-form" id="projectInterestForm"
+          method="POST" action="{{ url_for('project_interest') }}">
+        <label class="field">
+          <span>Project</span>
+          <select id="interestProject" name="project_id" required>
+            <option value="">Choose a project</option>
+            {% for project in projects %}
+              <option value="{{ project.project_id }}">{{ project.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
 
-      <div class="project-footer">
-        <span>{{ project.lead_info }}</span>
+        <label class="field">
+          <span>Your name</span>
+          <input id="interestName" name="name" type="text" maxlength="80" required>
+        </label>
 
-        <button
-          class="explore-join-btn project-explore-trigger"
-          type="button"
-          data-id="{{ project.project_id }}"
-          data-title="{{ project.title }}"
-          data-tag="{{ project.tag_label }}"
-          data-availability="{{ project.availability }}"
-          data-description="{{ project.description }}"
-          data-tech="{{ project.tech_stack }}"
-          data-roles="{{ project.roles_needed }}"
-          data-leads="{{ project.lead_info }}">
-          Explore &amp; Join
-        </button>
-      </div>
+        <label class="field">
+          <span>Email</span>
+          <input id="interestEmail" name="email" type="email" required>
+        </label>
 
-      {% if session.get('user_id') and project.user_id == session.get('user_id') %}
-        <form method="POST"
-              action="{{ url_for('delete_project', project_id=project.project_id) }}"
-              onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
-          <button class="button button-light" type="submit">Delete project</button>
-        </form>
-      {% endif %}
+        <label class="field">
+          <span>How would you like to contribute?</span>
+          <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
+        </label>
 
-    </div>
-  </article>
+        <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
 
-  {% endfor %}
+        <div class="interest-actions">
+          <button class="button button-primary" type="submit">Send interest →</button>
+          <button class="button button-light" id="closeInterestForm" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
 
-</section>
+    <section class="bottom-cta"><div><p class="eyebrow">HAVE AN IDEA?</p><h2>Your project could be next.</h2><p>Share your work and inspire someone else to start building.</p></div><a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a></section>
+  </main>
 
-<p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
+  <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
 
-<!-- Project Overview & Collaboration Popup -->
-<div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle">
-  <div class="proj-modal-card">
-    <button type="button" id="closeProjModal" class="modal-close-btn" aria-label="Close popup">×</button>
-    <p id="projModalTag" class="modal-eyebrow"></p>
-    <h3 id="projModalTitle" class="modal-title"></h3>
-    <div class="modal-badges">
-      <span id="projModalAvailability" class="modal-pill-green"></span>
-      <span id="projModalLeads" class="modal-pill-gray"></span>
-    </div>
-    <p id="projModalDescription" class="modal-desc"></p>
+  <script>
+    var activeProjectId = "";
 
-    <div class="modal-detail-box">
-      <p class="modal-box-heading">Open Roles &amp; How You Can Contribute</p>
-      <p id="projModalRoles" class="modal-box-text"></p>
-    </div>
+    function openProjectPopup(btn) {
+      var card = btn.closest(".project-card");
+      if (!card) return;
 
-    <div class="modal-detail-box">
-      <p class="modal-box-heading">Technologies &amp; Tools</p>
-      <div id="projModalTech" class="modal-tech-wrap"></div>
-    </div>
+      activeProjectId = btn.getAttribute("data-project-id") || "";
 
-    <div class="modal-actions">
-      <button type="button" id="cancelProjModal" class="button button-light">Close</button>
-      <button type="button" id="proceedToJoinBtn" class="button button-primary">Apply / Join Team →</button>
-    </div>
-  </div>
-</div>
+      var tag = card.querySelector(".card-tags .pill");
+      var avail = card.querySelector(".card-tags .muted");
+      var title = card.querySelector(".proj-card-title");
+      var desc = card.querySelector(".proj-card-desc");
+      var roles = card.querySelector(".proj-card-roles");
+      var leads = card.querySelector(".proj-card-leads");
+      var chips = card.querySelectorAll(".tech-chip");
 
-<section class="project-interest" id="interest-form" aria-labelledby="interestHeading" hidden>
-  <div class="project-interest-heading">
-    <p class="eyebrow">COLLABORATE</p>
-    <h2 id="interestHeading">Interested in a project?</h2>
-    <p class="muted">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
-  </div>
+      document.getElementById("projModalTag").textContent = tag ? tag.textContent.trim() : "CAMPUS PROJECT";
+      document.getElementById("projModalAvailability").textContent = avail ? avail.textContent.trim() : "Open for Collaboration";
+      document.getElementById("projModalTitle").textContent = title ? title.textContent.trim() : "";
+      document.getElementById("projModalDescription").textContent = desc ? desc.textContent.trim() : "";
+      document.getElementById("projModalRoles").textContent = roles ? roles.textContent.trim() : "Open to student contributors.";
+      document.getElementById("projModalLeads").textContent = leads ? leads.textContent.trim() : "";
 
-  <form class="project-interest-form" id="projectInterestForm"
-      method="POST" action="{{ url_for('project_interest') }}">
-    <label class="field">
-      <span>Project</span>
-      <select id="interestProject" name="project_id" required>
-        <option value="">Choose a project</option>
-        {% for project in projects %}
-          <option value="{{ project.project_id }}">{{ project.title }}</option>
-        {% endfor %}
-      </select>
-    </label>
+      var techWrap = document.getElementById("projModalTech");
+      techWrap.innerHTML = "";
+      chips.forEach(function (chip) {
+        var span = document.createElement("span");
+        span.className = "modal-tech-badge";
+        span.textContent = chip.textContent.trim();
+        techWrap.appendChild(span);
+      });
 
-    <label class="field">
-      <span>Your name</span>
-      <input id="interestName" name="name" type="text" maxlength="80" required>
-    </label>
+      document.getElementById("projectExploreModal").classList.add("open");
+    }
 
-    <label class="field">
-      <span>Email</span>
-      <input id="interestEmail" name="email" type="email" required>
-    </label>
+    function closeProjectPopup() {
+      document.getElementById("projectExploreModal").classList.remove("open");
+    }
 
-    <label class="field">
-      <span>How would you like to contribute?</span>
-      <textarea id="interestMessage" name="message" minlength="10" maxlength="400" rows="3" required></textarea>
-    </label>
+    function joinSelectedProject() {
+      closeProjectPopup();
+      var interestSection = document.getElementById("interest-form");
+      var interestSelect = document.getElementById("interestProject");
+      if (interestSection) {
+        interestSection.hidden = false;
+        if (interestSelect && activeProjectId) {
+          interestSelect.value = activeProjectId;
+        }
+        interestSection.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
 
-    <p class="form-feedback" id="interestFeedback" aria-live="polite"></p>
-
-    <div class="interest-actions">
-      <button class="button button-primary" type="submit">Send interest →</button>
-      <button class="button button-light" id="closeInterestForm" type="button">Cancel</button>
-    </div>
-  </form>
-</section>
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeProjectPopup();
+    });
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
