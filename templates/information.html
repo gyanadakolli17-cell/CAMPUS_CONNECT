@@ -32,16 +32,149 @@
   .badge-club { background: #fef3c7; color: #b45309; }
   .badge-vtu { background: #f3e8ff; color: #7e22ce; }
 
-  .card-links-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 8px;
-  }
-
   .official-portal-links {
     margin-top: 18px;
+  }
+
+  .card-footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+    flex-wrap: wrap;
+  }
+
+  .explore-box-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .explore-box-btn:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+
+  /* Popup Modal Styles */
+  .info-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+  }
+
+  .info-modal-backdrop.open {
+    display: flex;
+  }
+
+  .info-modal-card {
+    background: #ffffff;
+    border-radius: 18px;
+    max-width: 520px;
+    width: 100%;
+    padding: 28px;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    position: relative;
+    animation: modalPop 0.2s ease-out;
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-close-btn {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-close-btn:hover {
+    background: #e2e8f0;
+  }
+
+  .modal-eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #1d4ed8;
+    text-transform: uppercase;
+    margin: 0 0 6px 0;
+  }
+
+  .modal-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 10px 0;
+  }
+
+  .modal-summary {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #475569;
+    margin: 0 0 16px 0;
+  }
+
+  .modal-highlights {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 0 0 20px 0;
+  }
+
+  .modal-highlights ul {
+    margin: 0;
+    padding-left: 18px;
+    color: #1e293b;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .modal-highlights li {
+    margin-bottom: 6px;
+  }
+
+  .modal-highlights li:last-child {
+    margin-bottom: 0;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
   }
 </style>
 </head>
@@ -97,75 +230,85 @@
           <p class="eyebrow">OFFICIAL UPDATES &amp; PORTALS</p>
           <h2>Campus Resources &amp; Announcements</h2>
         </div>
-        <span class="muted small">Direct links to official BMSIT&amp;M &amp; VTU portals</span>
+        <span class="muted small">Click Explore for quick highlights or visit official portals</span>
       </div>
 
       <div class="card-grid three-col">
+        <!-- Card 1 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-circular">CIRCULARS &amp; NOTICES</span>
           </div>
           <h3>Official Circulars &amp; Notifications</h3>
           <p>Access the latest academic calendars, examination schedules, VTU notifications, and administrative announcements directly from BMSIT&amp;M.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://bmsit.ac.in/circular.php" target="_blank" rel="noopener noreferrer">BMSIT&amp;M Circulars • View Updates <span>↗</span></a>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="circulars">Explore</button>
+            <a class="text-link" href="https://bmsit.ac.in/circular.php" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
 
+        <!-- Card 2 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-portal">STUDENT PORTAL</span>
           </div>
           <h3>Student Webfiles &amp; Academic Portal</h3>
           <p>Check your daily attendance percentage, CIE internal marks, subject timetables, and personal academic records in one place.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://student.bmsit.ac.in/webfiles/" target="_blank" rel="noopener noreferrer">Student Webfiles • Login Portal <span>↗</span></a>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="webfiles">Explore</button>
+            <a class="text-link" href="https://student.bmsit.ac.in/webfiles/" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
 
+        <!-- Card 3 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-library">DIGITAL LIBRARY</span>
           </div>
           <h3>Digital Library, e-Access &amp; e-Journals</h3>
-          <p>Explore library facilities, e-journals, previous year question papers, and the campus OPAC digital repository from anywhere or on campus Wi-Fi.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://bmsit.ac.in/library-facilities.php" target="_blank" rel="noopener noreferrer">Library Facilities &amp; e-Access <span>↗</span></a>
-            <a class="text-link" href="http://1.6.163.85" target="_blank" rel="noopener noreferrer">Campus Library OPAC Server <span>↗</span></a>
+          <p>Explore library facilities, IEEE/Springer e-journals, previous year question papers, and digital learning resources for every semester.</p>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="library">Explore</button>
+            <a class="text-link" href="https://bmsit.ac.in/library-facilities.php" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
 
+        <!-- Card 4 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-event">CAMPUS EVENTS</span>
           </div>
           <h3>Campus Events, Workshops &amp; Fests</h3>
           <p>Stay updated on upcoming technical symposiums, guest lectures, hackathons, and cultural fests happening across BMSIT&amp;M.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://bmsit.ac.in/events.php" target="_blank" rel="noopener noreferrer">BMSIT&amp;M Events • Explore Schedule <span>↗</span></a>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="events">Explore</button>
+            <a class="text-link" href="https://bmsit.ac.in/events.php" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
 
+        <!-- Card 5 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-club">STUDENT CLUBS</span>
           </div>
           <h3>Student Clubs &amp; Technical Chapters</h3>
           <p>Discover student-led communities including GDG on Campus, IEEE, NSS, coding clubs, and cultural societies to build skills and network.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://bmsit.ac.in/students-club.php" target="_blank" rel="noopener noreferrer">Student Clubs • Explore Communities <span>↗</span></a>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="clubs">Explore</button>
+            <a class="text-link" href="https://bmsit.ac.in/students-club.php" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
 
+        <!-- Card 6 -->
         <article class="content-card info-card">
           <div class="announcement-meta">
             <span class="badge-tag badge-vtu">UNIVERSITY PORTAL</span>
           </div>
-          <h3>VTU University &amp; e-Consortium</h3>
-          <p>Access Visvesvaraya Technological University circulars, syllabus copies, exam results, and off-campus IEEE/Springer e-resources.</p>
-          <div class="card-links-stack">
-            <a class="text-link" href="https://vtu.ac.in" target="_blank" rel="noopener noreferrer">Official VTU Website <span>↗</span></a>
-            <a class="text-link" href="https://idp.vtu.ac.in" target="_blank" rel="noopener noreferrer">VTU Digital Consortium <span>↗</span></a>
+          <h3>VTU University &amp; Academic Portal</h3>
+          <p>Access Visvesvaraya Technological University circulars, official syllabus schemes, exam notifications, and semester results.</p>
+          <div class="card-footer-actions">
+            <button type="button" class="explore-box-btn" data-topic="vtu">Explore</button>
+            <a class="text-link" href="https://vtu.ac.in" target="_blank" rel="noopener noreferrer">Open Portal <span>↗</span></a>
           </div>
         </article>
       </div>
@@ -174,7 +317,131 @@
     <section class="bottom-cta"><div><p class="eyebrow">NEED A LITTLE HELP?</p><h2>Ask someone who's been there.</h2><p>Connect with seniors and learn from their experience.</p></div><a class="button button-light" href="{{ url_for('ask_seniors') }}">Ask Seniors <span>→</span></a></section>
   </main>
 
+  <!-- Interactive Explore Popup Modal -->
+  <div id="exploreModal" class="info-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="info-modal-card">
+      <button type="button" id="closeModalBtn" class="modal-close-btn" aria-label="Close popup">×</button>
+      <p id="modalEyebrow" class="modal-eyebrow"></p>
+      <h3 id="modalTitle" class="modal-title"></h3>
+      <p id="modalSummary" class="modal-summary"></p>
+      <div class="modal-highlights">
+        <ul id="modalList"></ul>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="modalDoneBtn" class="button button-light">Close</button>
+        <a id="modalPortalLink" class="button button-primary" href="#" target="_blank" rel="noopener noreferrer">Visit Official Portal ↗</a>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    (function () {
+      const topicDetails = {
+        circulars: {
+          eyebrow: "CIRCULARS & NOTICES",
+          title: "Official Circulars & Notifications",
+          summary: "Never miss an important academic deadline or exam update. All verified notices issued by BMSIT&M administration are archived here.",
+          points: [
+            "Semester academic calendars, holiday lists, and class commencement dates.",
+            "Continuous Internal Evaluation (CIE) & Semester End Exam (SEE) timetables.",
+            "Scholarship announcements, fee payment deadlines, and institutional notices."
+          ],
+          url: "https://bmsit.ac.in/circular.php"
+        },
+        webfiles: {
+          eyebrow: "STUDENT PORTAL",
+          title: "Student Webfiles & Academic Portal",
+          summary: "Your personalized student dashboard to track academic progress throughout every semester at BMSIT&M.",
+          points: [
+            "Real-time subject-wise attendance tracking (keep above 85% requirement).",
+            "CIE internal test marks, assignment scores, and mentor details.",
+            "Log in anytime using your assigned USN and student credentials."
+          ],
+          url: "https://student.bmsit.ac.in/webfiles/"
+        },
+        library: {
+          eyebrow: "DIGITAL LIBRARY",
+          title: "Digital Library, e-Access & e-Journals",
+          summary: "Central Library & Digital Hub resources supporting coursework, lab preparation, and research projects.",
+          points: [
+            "Access IEEE, Springer, and VTU Consortium e-journals and digital textbooks.",
+            "Previous year question papers and reference material for exam preparation.",
+            "Over 60,000+ print volumes, digital reading room, and book borrowing with ID."
+          ],
+          url: "https://bmsit.ac.in/library-facilities.php"
+        },
+        events: {
+          eyebrow: "CAMPUS EVENTS",
+          title: "Campus Events, Workshops & Fests",
+          summary: "Stay plugged into hands-on learning, technical competitions, and vibrant campus life across departments.",
+          points: [
+            "Hackathons, coding contests, and hands-on workshops led by industry experts.",
+            "Annual techno-cultural fests, project exhibitions, and innovation showcases.",
+            "Departmental seminars and guest lectures open to first-year and senior students."
+          ],
+          url: "https://bmsit.ac.in/events.php"
+        },
+        clubs: {
+          eyebrow: "STUDENT CLUBS",
+          title: "Student Clubs & Technical Chapters",
+          summary: "Join active student communities to build real-world projects, leadership skills, and peer networks beyond classrooms.",
+          points: [
+            "Technical chapters: GDG on Campus, IEEE Student Branch, Coding & AI clubs.",
+            "Social & outreach wings: NSS, Rotaract, Eco Club, and entrepreneurship cells.",
+            "Cultural, literary, photography, music, and sports teams for all-round growth."
+          ],
+          url: "https://bmsit.ac.in/students-club.php"
+        },
+        vtu: {
+          eyebrow: "UNIVERSITY PORTAL",
+          title: "VTU University & Academic Portal",
+          summary: "Direct gateway to Visvesvaraya Technological University (Belagavi) academic frameworks and official examination updates.",
+          points: [
+            "Official B.E. scheme & syllabus PDFs for CSE, ECE, and allied branches.",
+            "University-level exam notifications, revaluation circulars, and model papers.",
+            "Direct access to VTU semester results and academic regulations."
+          ],
+          url: "https://vtu.ac.in"
+        }
+      };
+
+      const modal = document.getElementById("exploreModal");
+      const eyebrowEl = document.getElementById("modalEyebrow");
+      const titleEl = document.getElementById("modalTitle");
+      const summaryEl = document.getElementById("modalSummary");
+      const listEl = document.getElementById("modalList");
+      const linkEl = document.getElementById("modalPortalLink");
+
+      function openModal(key) {
+        const data = topicDetails[key];
+        if (!data) return;
+        eyebrowEl.textContent = data.eyebrow;
+        titleEl.textContent = data.title;
+        summaryEl.textContent = data.summary;
+        listEl.innerHTML = data.points.map(item => "<li>" + item + "</li>").join("");
+        linkEl.href = data.url;
+        modal.classList.add("open");
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+      }
+
+      document.querySelectorAll(".explore-box-btn").forEach(btn => {
+        btn.addEventListener("click", () => openModal(btn.getAttribute("data-topic")));
+      });
+
+      document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+      document.getElementById("modalDoneBtn").addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+      });
+    })();
+  </script>
 </body>
 </html>
