@@ -376,7 +376,15 @@ def add_project():
     title = request.form.get("title", "").strip()
     domain = request.form.get("domain", "").strip()
     description = request.form.get("description", "").strip()
-    tech_stack = request.form.get("tech_stack", "").strip() or "Not specified"
+    raw_tech = request.form.get("tech_stack", "").strip()
+
+    if "," in raw_tech:
+        tech_items = raw_tech.split(",")
+    else:
+        tech_items = raw_tech.split()
+
+    tech_items = [item.strip() for item in tech_items if item.strip()]
+    tech_stack = ", ".join(tech_items) or "Not specified"
     department = request.form.get("department", "").strip() or "Student"
     year = request.form.get("year", "").strip()
     seeking = request.form.get("seeking", "No").strip()
