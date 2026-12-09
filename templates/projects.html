@@ -500,15 +500,21 @@
 
           <div class="share-grid-two">
             <label class="field">
-              <span>Year of study</span>
+              <span>Your year of study</span>
               <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
             </label>
 
             <label class="field">
-              <span>Looking for collaborators?</span>
-              <select name="seeking">
-                <option value="Yes">Yes</option>
-                <option value="No">No</option>
+              <span>Who are you looking for? *</span>
+              <select name="availability" required>
+                <option value="Open for 1st/2nd Year">Open for 1st/2nd Year</option>
+                <option value="Open for 1st Year">Open for 1st Year</option>
+                <option value="Open for 2nd Year">Open for 2nd Year</option>
+                <option value="Open for 2nd/3rd Year">Open for 2nd/3rd Year</option>
+                <option value="1 Spot Available">1 Spot Available</option>
+                <option value="2 Spots Available">2 Spots Available</option>
+                <option value="Open to All Years">Open to All Years</option>
+                <option value="Team Full / Showcase Only">Team Full / Showcase Only</option>
               </select>
             </label>
           </div>
