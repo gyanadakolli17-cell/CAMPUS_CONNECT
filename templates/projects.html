@@ -23,16 +23,11 @@
     color: inherit;
   }
 
-  .roles-needed {
-    font-size: 13px;
-    margin: 0 0 12px 0;
-    line-height: 1.45;
-  }
-
   .project-btn-group {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
     flex-shrink: 0;
   }
 
@@ -40,7 +35,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 13px;
+    padding: 6px 12px;
     font-size: 13px;
     font-weight: 700;
     font-family: inherit;
@@ -49,6 +44,7 @@
     border: 1px solid #bfdbfe;
     border-radius: 8px;
     cursor: pointer;
+    text-decoration: none;
     transition: all 0.18s ease;
     white-space: nowrap;
   }
@@ -58,11 +54,34 @@
     border-color: #93c5fd;
   }
 
+  .view-proj-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .view-proj-btn:hover {
+    background: #ccfbf1;
+    border-color: #5eead4;
+  }
+
   .join-box-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 14px;
+    padding: 6px 13px;
     font-size: 13px;
     font-weight: 700;
     font-family: inherit;
@@ -100,7 +119,7 @@
   .proj-modal-card {
     background: #ffffff;
     border-radius: 18px;
-    max-width: 540px;
+    max-width: 560px;
     width: 100%;
     padding: 28px;
     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
@@ -233,6 +252,18 @@
     margin-top: 14px;
   }
 
+  .share-grid-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 560px) {
+    .share-grid-two {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .join-modal-form .field {
     display: flex;
     flex-direction: column;
@@ -329,88 +360,19 @@
       </div>
 
       {% if session.get('user_id') %}
-        <a class="button button-primary" href="#add-project-form">+ Share your project</a>
+        <button class="button button-primary" type="button" onclick="openSharePopup()">+ Share your project</button>
       {% else %}
         <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
       {% endif %}
     </section>
-    
-    {% if session.get('user_id') %}
-    <section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
-      <div class="project-interest-heading">
-        <p class="eyebrow">SHARE YOUR WORK</p>
-        <h2 id="addProjectHeading">Add your project</h2>
-        <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
-      </div>
-
-      <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
-        <label class="field">
-          <span>Project title *</span>
-          <input type="text" name="title" maxlength="120" required>
-        </label>
-
-        <label class="field">
-          <span>Project category *</span>
-          <select name="domain" required>
-            <option value="">Choose a category</option>
-            <option value="Web Development">Web Development</option>
-            <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence & Machine Learning</option>
-            <option value="Data Science">Data Science</option>
-            <option value="Cybersecurity">Cybersecurity</option>
-            <option value="IoT & Embedded Systems">IoT & Embedded Systems</option>
-            <option value="App Development">App Development</option>
-            <option value="Robotics">Robotics</option>
-            <option value="Electronics & Hardware">Electronics & Hardware</option>
-            <option value="Design & UI/UX">Design & UI/UX</option>
-            <option value="Social Impact">Social Impact</option>
-            <option value="Research">Research</option>
-            <option value="Other">Other</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Project description *</span>
-          <textarea name="description" maxlength="1500" rows="4" required></textarea>
-        </label>
-
-        <label class="field">
-          <span>Technologies used</span>
-          <input type="text" name="tech_stack" maxlength="300" placeholder="Example: Python, Flask, HTML, CSS">
-        </label>
-
-        <label class="field">
-          <span>Department</span>
-          <input type="text" name="department" maxlength="100" placeholder="Example: Computer Science">
-        </label>
-
-        <label class="field">
-          <span>Year of study</span>
-          <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
-        </label>
-
-        <label class="field">
-          <span>Are you looking for collaborators?</span>
-          <select name="seeking">
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>What roles are you looking for?</span>
-          <input type="text" name="roles" maxlength="300" placeholder="Example: Frontend developer, UI designer">
-        </label>
-
-        <div class="interest-actions">
-          <button class="button button-primary" type="submit">Publish project</button>
-        </div>
-      </form>
-    </section>
-    {% endif %}
 
     <section class="card-grid three-col" id="projectGrid">
       {% for project in projects %}
-      <article class="content-card project-card" data-category="{{ project.category }}">
+      <article class="content-card project-card"
+        data-category="{{ project.category }}"
+        data-description="{{ project.description }}"
+        data-roles="{{ project.roles_needed }}"
+        data-project-url="{{ project.project_url or '' }}">
         <div class="project-visual {{ project.visual_class }}">
           <span>{{ "%02d"|format(loop.index) }}</span>
           <b>{{ project.visual_label }}</b>
@@ -425,17 +387,13 @@
 
           <h3 class="proj-card-title">{{ project.title }}</h3>
 
-          <p class="proj-card-desc">{{ project.description }}</p>
-
           <div class="tech-stack-row">
             {% for tech in project.tech_stack.split(',') %}
-              <span class="tech-chip">{{ tech.strip() }}</span>
+              {% if tech.strip() %}
+                <span class="tech-chip">{{ tech.strip() }}</span>
+              {% endif %}
             {% endfor %}
           </div>
-
-          <p class="roles-needed">
-            <strong>Roles Needed:</strong> <span class="proj-card-roles">{{ project.roles_needed }}</span>
-          </p>
 
           <div class="project-footer">
             <span class="proj-card-leads">{{ project.lead_info }}</span>
@@ -448,6 +406,15 @@
                 onclick="openExplorePopup(this)">
                 Explore
               </button>
+
+              {% if project.project_url %}
+                <a class="view-proj-btn"
+                   href="{{ project.project_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                  View Project ↗
+                </a>
+              {% endif %}
 
               <button
                 class="join-box-btn"
@@ -473,7 +440,99 @@
 
     <p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
 
-    <!-- 1. EXPLORE POPUP MODAL (Project Details) -->
+    <!-- 1. SHARE PROJECT POPUP MODAL ("+ Share your project") -->
+    {% if session.get('user_id') %}
+    <div id="projectShareModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addProjectHeading" onclick="if(event.target===this) closeSharePopup()">
+      <div class="proj-modal-card">
+        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeSharePopup()">×</button>
+        <p class="modal-eyebrow">SHARE YOUR WORK</p>
+        <h3 id="addProjectHeading" class="modal-title">Add your project</h3>
+        <p class="modal-desc">Tell the campus community what you're building. Your card will appear right alongside the other campus projects.</p>
+
+        <form class="join-modal-form" method="POST" action="{{ url_for('add_project') }}">
+          <div class="share-grid-two">
+            <label class="field">
+              <span>Project title *</span>
+              <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required>
+            </label>
+
+            <label class="field">
+              <span>Project category *</span>
+              <select name="domain" required>
+                <option value="">Choose a category</option>
+                <option value="Web Development">Web Development</option>
+                <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence &amp; Machine Learning</option>
+                <option value="Data Science">Data Science</option>
+                <option value="Cybersecurity">Cybersecurity</option>
+                <option value="IoT & Embedded Systems">IoT &amp; Embedded Systems</option>
+                <option value="App Development">App Development</option>
+                <option value="Robotics">Robotics</option>
+                <option value="Electronics & Hardware">Electronics &amp; Hardware</option>
+                <option value="Design & UI/UX">Design &amp; UI/UX</option>
+                <option value="Social Impact">Social Impact</option>
+                <option value="Research">Research</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Project Link (GitHub Repo / Live Demo / Drive Link) *</span>
+            <input type="url" name="project_url" maxlength="400" placeholder="https://github.com/username/project" required>
+          </label>
+
+          <label class="field">
+            <span>Project Leader(s) &amp; Branch *</span>
+            <input type="text" name="lead_info" maxlength="180" placeholder="Example: Leads: Amulya HN & Team (CSE — 1st Year, BMSIT&M)" required>
+          </label>
+
+          <div class="share-grid-two">
+            <label class="field">
+              <span>Technologies used *</span>
+              <input type="text" name="tech_stack" maxlength="300" placeholder="Python, Flask, HTML, CSS" required>
+            </label>
+
+            <label class="field">
+              <span>Department &amp; Year</span>
+              <input type="text" name="department" maxlength="100" placeholder="Example: CSE — 1st Year">
+            </label>
+          </div>
+
+          <div class="share-grid-two">
+            <label class="field">
+              <span>Year of study</span>
+              <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
+            </label>
+
+            <label class="field">
+              <span>Looking for collaborators?</span>
+              <select name="seeking">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Project description (Shown in Explore) *</span>
+            <textarea name="description" maxlength="1500" rows="3" placeholder="Describe what your project builds and solves..." required></textarea>
+          </label>
+
+          <label class="field">
+            <span>Roles Needed (Shown in Explore) *</span>
+            <input type="text" name="roles" maxlength="300" placeholder="Example: Looking for 2 helpers in Frontend & UI design" required>
+          </label>
+
+          <div class="modal-actions">
+            <button type="button" class="button button-light" onclick="closeSharePopup()">Cancel</button>
+            <button class="button button-primary" type="submit">Publish project</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 2. EXPLORE POPUP MODAL (Project Details + Project Link) -->
     <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeExplorePopup()">
       <div class="proj-modal-card">
         <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeExplorePopup()">×</button>
@@ -497,12 +556,13 @@
 
         <div class="modal-actions">
           <button type="button" class="button button-light" onclick="closeExplorePopup()">Close</button>
+          <a id="projModalLink" href="#" target="_blank" rel="noopener noreferrer" class="view-proj-btn" style="padding: 9px 15px;">Open Project ↗</a>
           <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
         </div>
       </div>
     </div>
 
-    <!-- 2. JOIN POPUP MODAL ("Interested in a project?" Form + Confirmation Message) -->
+    <!-- 3. JOIN POPUP MODAL ("Interested in a project?" Form + Confirmation Message) -->
     <div id="projectJoinModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="interestHeading" onclick="if(event.target===this) closeJoinPopup()">
       <div class="proj-modal-card">
         <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeJoinPopup()">×</button>
@@ -561,13 +621,34 @@
       </div>
     </div>
 
-    <section class="bottom-cta"><div><p class="eyebrow">HAVE AN IDEA?</p><h2>Your project could be next.</h2><p>Share your work and inspire someone else to start building.</p></div><a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a></section>
+    <section class="bottom-cta">
+      <div>
+        <p class="eyebrow">HAVE AN IDEA?</p>
+        <h2>Your project could be next.</h2>
+        <p>Share your work and inspire someone else to start building.</p>
+      </div>
+      {% if session.get('user_id') %}
+        <button class="button button-light" type="button" onclick="openSharePopup()">+ Share your project <span>→</span></button>
+      {% else %}
+        <a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a>
+      {% endif %}
+    </section>
   </main>
 
   <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
 
   <script>
     var activeProjectId = "";
+
+    function openSharePopup() {
+      var modal = document.getElementById("projectShareModal");
+      if (modal) modal.classList.add("open");
+    }
+
+    function closeSharePopup() {
+      var modal = document.getElementById("projectShareModal");
+      if (modal) modal.classList.remove("open");
+    }
 
     function openExplorePopup(btn) {
       var card = btn.closest(".project-card");
@@ -578,17 +659,28 @@
       var tag = card.querySelector(".card-tags .pill");
       var avail = card.querySelector(".card-tags .muted");
       var title = card.querySelector(".proj-card-title");
-      var desc = card.querySelector(".proj-card-desc");
-      var roles = card.querySelector(".proj-card-roles");
+      var desc = card.getAttribute("data-description") || "";
+      var roles = card.getAttribute("data-roles") || "";
+      var projUrl = card.getAttribute("data-project-url") || "";
       var leads = card.querySelector(".proj-card-leads");
       var chips = card.querySelectorAll(".tech-chip");
 
       document.getElementById("projModalTag").textContent = tag ? tag.textContent.trim() : "CAMPUS PROJECT";
       document.getElementById("projModalAvailability").textContent = avail ? avail.textContent.trim() : "Open for Collaboration";
       document.getElementById("projModalTitle").textContent = title ? title.textContent.trim() : "";
-      document.getElementById("projModalDescription").textContent = desc ? desc.textContent.trim() : "";
-      document.getElementById("projModalRoles").textContent = roles ? roles.textContent.trim() : "Open to student contributors.";
+      document.getElementById("projModalDescription").textContent = desc.trim();
+      document.getElementById("projModalRoles").textContent = roles.trim() ? roles.trim() : "Open to student contributors.";
       document.getElementById("projModalLeads").textContent = leads ? leads.textContent.trim() : "";
+
+      var linkBtn = document.getElementById("projModalLink");
+      if (linkBtn) {
+        if (projUrl.trim()) {
+          linkBtn.href = projUrl.trim();
+          linkBtn.style.display = "inline-flex";
+        } else {
+          linkBtn.style.display = "none";
+        }
+      }
 
       var techWrap = document.getElementById("projModalTech");
       techWrap.innerHTML = "";
@@ -669,6 +761,7 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        closeSharePopup();
         closeExplorePopup();
         closeJoinPopup();
       }
