@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Account | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% include "_navbar.html" %}
+
+<main class="page-shell">
+  <section class="project-interest" aria-labelledby="accountHeading">
+    <div class="project-interest-heading">
+      <p class="eyebrow">MY ACCOUNT</p>
+      <h2 id="accountHeading">Your details</h2>
+      <p class="muted">These details are used across Campus Connect, including your senior profile.</p>
+    </div>
+
+    {% if updated %}
+      <p class="form-feedback form-success" role="status">Your year has been updated.</p>
+    {% endif %}
+
+    <form class="project-interest-form" method="POST" action="{{ url_for('account') }}">
+
+      <label class="field">
+        <span>Full Name</span>
+        <input type="text" value="{{ user.full_name }}" disabled>
+      </label>
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" value="{{ user.email }}" disabled>
+      </label>
+
+      <label class="field">
+        <span>Department</span>
+        <input type="text" value="{{ user.department }}" disabled>
+      </label>
+
+      <label class="field">
+        <span>Year of Study</span>
+        <select name="year" required>
+          {% for year in years %}
+            <option value="{{ year }}" {{ 'selected' if user.year == year }}>{{ year }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      {% if has_senior_profile %}
+        <p class="muted small" style="grid-column: 1 / -1;">
+          You have a senior profile. Changing your year updates it too.
+        </p>
+      {% endif %}
+
+      {% if error %}
+        <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
+      {% endif %}
+
+      <div class="interest-actions">
+        <button class="button button-primary" type="submit">Save year</button>
+        <a class="button button-light" href="{{ url_for('home') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

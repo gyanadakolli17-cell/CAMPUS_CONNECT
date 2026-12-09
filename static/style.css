@@ -38,3 +38,15 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .project-interest{margin-top:28px;padding:26px 28px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.project-interest[hidden]{display:none}.project-interest-heading{margin-bottom:18px}.project-interest-heading h2{margin-bottom:7px}.project-interest-heading p:not(.eyebrow){margin:0;font-size:13px}.project-interest-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.project-interest-form>label:nth-of-type(4){grid-column:1/-1}.project-interest-form textarea{min-height:84px}.interest-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}.project-interest-trigger{padding:0;border:0;background:transparent;cursor:pointer}.button:focus-visible,.text-link:focus-visible,.menu-toggle:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #8da3ff;outline-offset:3px}
 @media(max-width:850px){.question-compose{grid-template-columns:1fr;gap:18px}}
 @media(max-width:620px){.question-compose{padding:22px}.question-form-row,.project-interest-form{grid-template-columns:1fr}.project-interest-form>label:nth-of-type(4),.interest-actions{grid-column:auto}.project-interest{padding:22px}.interest-actions .button{width:100%}.question-results{margin-top:-15px}}
+.category-select{position:relative}
+.category-select summary{list-style:none;height:45px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #dfe4ed;border-radius:10px;padding:0 13px;background:#fff;cursor:pointer}
+.category-select summary::-webkit-details-marker{display:none}
+.category-select summary::after{content:"▾";color:var(--muted);flex:none}
+.category-select[open] summary{border-color:var(--blue);box-shadow:0 0 0 3px #365bea18}
+.category-select-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.category-options{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 34px rgba(22,38,74,.14);padding:6px}
+.category-options label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.category-options label:hover{background:#f3f6ff}
+.field .category-options input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--blue)}
+.category-options input:disabled + *{opacity:.5}
+.category-error:empty{display:none}

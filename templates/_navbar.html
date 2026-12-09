@@ -20,13 +20,13 @@
            class="{{ 'active' if page in ['ask_seniors', 'questions'] }}">Ask Seniors</a>
 
         <a href="{{ url_for('projects') }}"
-           class="{{ 'active' if page == 'projects' }}">Projects</a>
-
+           class="{{ 'active' if page in ['projects', 'edit_project'] }}">Projects</a>
         <a href="{{ url_for('seniors') }}"
-           class="{{ 'active' if page == 'seniors' }}">Senior Directory</a>
-
+           class="{{ 'active' if page in ['seniors', 'edit_senior'] }}">Senior Directory</a>
         {% if session.get('user_id') %}
-            <span>Welcome, {{ session.get('user_name') }}</span>
+            <a href="{{ url_for('account') }}"
+               class="{{ 'active' if page == 'account' }}"
+               title="My account">Welcome, {{ session.get('user_name') }}</a>
             <a class="nav-cta" href="{{ url_for('logout') }}">Log out</a>
         {% else %}
             <a class="nav-login {{ 'active' if page == 'login' }}" href="{{ url_for('login') }}">Log in</a>

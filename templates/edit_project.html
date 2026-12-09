@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Project | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% include "_navbar.html" %}
+
+<main class="page-shell">
+  <section class="project-interest" aria-labelledby="editProjectHeading">
+    <div class="project-interest-heading">
+      <p class="eyebrow">EDIT PROJECT</p>
+      <h2 id="editProjectHeading">Update your project</h2>
+      <p class="muted">Your changes appear on the Projects page as soon as you save.</p>
+    </div>
+
+    <form class="project-interest-form" method="POST"
+          action="{{ url_for('edit_project', project_id=project_id) }}">
+
+      <label class="field">
+        <span>Project title *</span>
+        <input type="text" name="title" maxlength="120" required
+               value="{{ form_data.get('title', '') }}">
+      </label>
+
+      {# Works for both the first load (a list) and a re-shown form after an error #}
+      {% set chosen = form_data.getlist('domain') if form_data.getlist is defined else form_data.get('domain', []) %}
+
+      <div class="field">
+        <span>Project categories *</span>
+        <details class="category-select">
+          <summary><span class="category-select-text">Select categories</span></summary>
+          <div class="category-options">
+            {% for domain in domains %}
+              <label>
+                <input type="checkbox" name="domain" value="{{ domain }}"
+                       {{ 'checked' if domain in chosen }}>
+                {{ domain }}
+              </label>
+            {% endfor %}
+          </div>
+        </details>
+        <small class="muted">Choose up to 4.</small>
+        <p class="form-feedback form-error category-error"></p>
+      </div>
+
+      <label class="field other-category-field" style="display: none;">
+        <span>Your own category *</span>
+        <input type="text" name="other_category" maxlength="40"
+               placeholder="Example: Agriculture Tech"
+               value="{{ form_data.get('other_category', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Project description *</span>
+        <textarea name="description" maxlength="1500" rows="4" required>{{ form_data.get('description', '') }}</textarea>
+      </label>
+
+      <label class="field">
+        <span>Technologies used</span>
+        <input type="text" name="tech_stack" maxlength="300"
+               placeholder="Example: Python, Flask, Machine Learning"
+               value="{{ form_data.get('tech_stack', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Department</span>
+        <input type="text" name="department" maxlength="100"
+               value="{{ form_data.get('department', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Year of study</span>
+        <input type="text" name="year" maxlength="40"
+               value="{{ form_data.get('year', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Are you looking for collaborators?</span>
+        <select name="seeking">
+          <option value="No" {{ 'selected' if form_data.get('seeking') == 'No' }}>No</option>
+          <option value="Yes" {{ 'selected' if form_data.get('seeking') == 'Yes' }}>Yes</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>What roles are you looking for?</span>
+        <input type="text" name="roles" maxlength="300"
+               value="{{ form_data.get('roles', '') }}">
+      </label>
+
+      {% if error %}
+        <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
+      {% endif %}
+
+      <div class="interest-actions">
+        <button class="button button-primary" type="submit">Save changes</button>
+        <a class="button button-light" href="{{ url_for('projects') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

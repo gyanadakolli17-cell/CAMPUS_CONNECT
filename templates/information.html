@@ -32,8 +32,14 @@
   .badge-club { background: #fef3c7; color: #b45309; }
   .badge-vtu { background: #f3e8ff; color: #7e22ce; }
 
-  .official-portal-links {
-    margin-top: 18px;
+
+  .info-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .info-card p {
+    margin-top: 0;
   }
 
   .card-footer-actions {
@@ -179,29 +185,7 @@
 </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="{{ url_for('home') }}" aria-label="Campus Connect home">
-        <span class="brand-mark">C</span>
-        <span>Campus Connect</span>
-    </a>
-
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-
-    <nav class="main-nav">
-        <a href="{{ url_for('home') }}">Home</a>
-        <a class="active" href="{{ url_for('information') }}">Information</a>
-        <a href="{{ url_for('ask_seniors') }}">Ask Seniors</a>
-        <a href="{{ url_for('projects') }}">Projects</a>
-        <a href="{{ url_for('seniors') }}">Senior Directory</a>
-        {% if session.get('user_id') %}
-          <span>Welcome, {{ session.get('user_name') }}</span>
-          <a href="{{ url_for('logout') }}">Logout</a>
-        {% else %}
-          <a class="nav-login" href="{{ url_for('login') }}">Log in</a>
-          <a class="nav-cta" href="{{ url_for('register') }}">Join the community</a>
-        {% endif %}
-    </nav>
-  </header>
+  {% include "_navbar.html" %}
 
   <main class="page-shell">
     <section class="page-heading">
@@ -210,7 +194,7 @@
       <p class="page-subtitle">A helpful starting point for navigating college life, academics and opportunities.</p>
     </section>
 
-    <section class="info-hero" style="grid-template-columns: 1fr;">
+    <section class="info-hero">
       <div>
         <span class="pill pill-blue">OFFICIAL COLLEGE PORTAL</span>
         <h2>Find your way around college.</h2>
@@ -220,6 +204,14 @@
             Official BMSIT&amp;M Website <span aria-hidden="true">↗</span>
           </a>
         </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-core">CC</div>
+        <span class="art-note note-one">Circulars &amp; notices</span>
+        <span class="art-note note-two">VTU updates</span>
       </div>
     </section>
 

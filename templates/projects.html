@@ -364,7 +364,83 @@
       {% else %}
         <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
       {% endif %}
+    </section>    
+    {% if session.get('user_id') %}
+    <section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
+      <div class="project-interest-heading">
+        <p class="eyebrow">SHARE YOUR WORK</p>
+        <h2 id="addProjectHeading">Add your project</h2>
+        <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
+      </div>
+
+      <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
+        <label class="field">
+          <span>Project title *</span>
+          <input type="text" name="title" maxlength="120" required>
+        </label>
+
+        <div class="field">
+          <span>Project categories *</span>
+          <details class="category-select">
+            <summary><span class="category-select-text">Select categories</span></summary>
+            <div class="category-options">
+              {% for domain in domains %}
+                <label>
+                  <input type="checkbox" name="domain" value="{{ domain }}">
+                  {{ domain }}
+                </label>
+              {% endfor %}
+            </div>
+          </details>
+          <small class="muted">Choose up to 4.</small>
+          <p class="form-feedback form-error category-error"></p>
+        </div>
+
+        <label class="field other-category-field" style="display: none;">
+          <span>Your own category *</span>
+          <input type="text" name="other_category" maxlength="40"
+                 placeholder="Example: Agriculture Tech">
+        </label>
+
+        <label class="field">
+          <span>Project description *</span>
+          <textarea name="description" maxlength="1500" rows="4" required></textarea>
+        </label>
+
+        <label class="field">
+          <span>Technologies used</span>
+          <input type="text" name="tech_stack" maxlength="300" placeholder="Example: Python, Flask, HTML, CSS">
+        </label>
+
+        <label class="field">
+          <span>Department</span>
+          <input type="text" name="department" maxlength="100" placeholder="Example: Computer Science">
+        </label>
+
+        <label class="field">
+          <span>Year of study</span>
+          <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
+        </label>
+
+        <label class="field">
+          <span>Are you looking for collaborators?</span>
+          <select name="seeking">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>What roles are you looking for?</span>
+          <input type="text" name="roles" maxlength="300" placeholder="Example: Frontend developer, UI designer">
+        </label>
+
+        <div class="interest-actions">
+          <button class="button button-primary" type="submit">Publish project</button>
+        </div>
+      </form>
     </section>
+    {% endif %}
 
     <section class="card-grid three-col" id="projectGrid">
       {% for project in projects %}
@@ -381,7 +457,9 @@
 
         <div class="project-card-body">
           <div class="card-tags">
-            <span class="pill">{{ project.tag_label }}</span>
+            {% for label in project.tag_label.split(',') %}
+              <span class="pill">{{ label.strip() }}</span>
+            {% endfor %}
             <span class="muted small">{{ project.availability }}</span>
           </div>
 
@@ -407,6 +485,7 @@
                 Explore
               </button>
 
+<<<<<<< HEAD
               {% if project.project_url %}
                 <a class="view-proj-btn"
                    href="{{ project.project_url }}"
@@ -423,15 +502,33 @@
                 onclick="openJoinPopup('{{ project.project_id }}')">
                 Join
               </button>
+=======
+              {% if session.get('user_id') %}
+                <button
+                  class="join-box-btn"
+                  type="button"
+                  data-project-id="{{ project.project_id }}"
+                  onclick="openJoinPopup('{{ project.project_id }}')">
+                  Join
+                </button>
+              {% else %}
+                <a class="join-box-btn" href="{{ url_for('login') }}">Log in to join</a>
+              {% endif %}
+>>>>>>> ce28465 (Account, edit option)
             </div>
           </div>
 
           {% if session.get('user_id') and project.user_id == session.get('user_id') %}
-            <form method="POST"
-                  action="{{ url_for('delete_project', project_id=project.project_id) }}"
-                  onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
-              <button class="button button-light" type="submit">Delete project</button>
-            </form>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <a class="button button-light"
+                 href="{{ url_for('edit_project', project_id=project.project_id) }}">Edit project</a>
+
+              <form method="POST"
+                    action="{{ url_for('delete_project', project_id=project.project_id) }}"
+                    onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
+                <button class="button button-light" type="submit">Delete project</button>
+              </form>
+            </div>
           {% endif %}
         </div>
       </article>
@@ -562,9 +659,17 @@
 
         <div class="modal-actions">
           <button type="button" class="button button-light" onclick="closeExplorePopup()">Close</button>
+<<<<<<< HEAD
           <a id="projModalLink" href="#" target="_blank" rel="noopener noreferrer" class="view-proj-btn" style="padding: 9px 15px;">Open Project ↗</a>
           <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
         </div>
+=======
+                {% if session.get('user_id') %}
+            <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
+          {% else %}
+            <a class="button button-primary" href="{{ url_for('login') }}">Log in to join →</a>
+          {% endif %}  </div>
+>>>>>>> ce28465 (Account, edit option)
       </div>
     </div>
 
@@ -590,15 +695,10 @@
               </select>
             </label>
 
-            <label class="field">
-              <span>Your name</span>
-              <input id="interestName" name="name" type="text" maxlength="80" required>
-            </label>
-
-            <label class="field">
-              <span>Email</span>
-              <input id="interestEmail" name="email" type="email" required>
-            </label>
+            <p class="muted small">
+              Joining as <strong>{{ session.get('user_name') }}</strong>.
+              The project team will contact you at your account email.
+            </p>
 
             <label class="field">
               <span>How would you like to contribute?</span>
@@ -662,7 +762,7 @@
 
       activeProjectId = btn.getAttribute("data-project-id") || "";
 
-      var tag = card.querySelector(".card-tags .pill");
+      var tags = card.querySelectorAll(".card-tags .pill");
       var avail = card.querySelector(".card-tags .muted");
       var title = card.querySelector(".proj-card-title");
       var desc = card.getAttribute("data-description") || "";
@@ -671,8 +771,9 @@
       var leads = card.querySelector(".proj-card-leads");
       var chips = card.querySelectorAll(".tech-chip");
 
-      document.getElementById("projModalTag").textContent = tag ? tag.textContent.trim() : "CAMPUS PROJECT";
-      document.getElementById("projModalAvailability").textContent = avail ? avail.textContent.trim() : "Open for Collaboration";
+      document.getElementById("projModalTag").textContent = tags.length
+        ? Array.from(tags).map(function (t) { return t.textContent.trim(); }).join(", ")
+        : "CAMPUS PROJECT";      document.getElementById("projModalAvailability").textContent = avail ? avail.textContent.trim() : "Open for Collaboration";
       document.getElementById("projModalTitle").textContent = title ? title.textContent.trim() : "";
       document.getElementById("projModalDescription").textContent = desc.trim();
       document.getElementById("projModalRoles").textContent = roles.trim() ? roles.trim() : "Open to student contributors.";
@@ -707,10 +808,12 @@
     function openJoinPopup(projectId) {
       activeProjectId = projectId || "";
 
-      // Reset modal to show the form cleanly every time it opens
       document.getElementById("joinFormContainer").style.display = "block";
       document.getElementById("joinSuccessContainer").classList.remove("active");
 
+      var feedback = document.getElementById("interestFeedback");
+      feedback.textContent = "";
+      feedback.classList.remove("form-error");
       var select = document.getElementById("interestProject");
       if (select && activeProjectId) {
         select.value = activeProjectId;
@@ -746,12 +849,30 @@
         method: "POST",
         body: new FormData(form)
       })
-      .then(function () {
-        showJoinSuccess(chosenProjectName, form, submitBtn);
+      .then(function (response) {
+        // Only show success if the server actually saved it
+        if (response.ok) {
+          showJoinSuccess(chosenProjectName, form, submitBtn);
+          return;
+        }
+        // Show the server's error message, e.g. "Please enter a valid email address."
+        return response.text().then(function (message) {
+          showJoinError(message || "Could not send your interest. Please try again.", submitBtn);
+        });
       })
       .catch(function () {
-        showJoinSuccess(chosenProjectName, form, submitBtn);
+        showJoinError("Network error. Please check your connection and try again.", submitBtn);
       });
+    }
+
+    function showJoinError(message, submitBtn) {
+      var feedback = document.getElementById("interestFeedback");
+      feedback.textContent = message;
+      feedback.classList.add("form-error");
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Send interest →";
+      }
     }
 
     function showJoinSuccess(projectName, form, submitBtn) {

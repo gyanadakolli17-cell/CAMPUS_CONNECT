@@ -31,12 +31,18 @@
             </p>
         </div>
 
-        <button type="button" class="button button-primary"
-                id="toggleSeniorRegistration"
-                aria-controls="seniorRegistrationPanel"
-                aria-expanded="{{ 'true' if registration_form_open else 'false' }}">
-            Register as a Senior <span>→</span>
-        </button>
+        {% if session.get('user_id') %}
+            <button type="button" class="button button-primary"
+                    id="toggleSeniorRegistration"
+                    aria-controls="seniorRegistrationPanel"
+                    aria-expanded="{{ 'true' if registration_form_open else 'false' }}">
+                Register as a Senior <span>→</span>
+            </button>
+        {% else %}
+            <a class="button button-primary" href="{{ url_for('login') }}">
+                Log in to register as a Senior <span>→</span>
+            </a>
+        {% endif %}
     </section>
 
     {% if registration_success %}
@@ -65,38 +71,13 @@
 
         <form class="senior-registration-form"
               action="{{ url_for('register_senior') }}" method="POST">
-            <label class="field">
-                <span>Full Name</span>
-                <input type="text" name="full_name" maxlength="100"
-                       value="{{ form_data.get('full_name', '') }}"
-                       placeholder="Enter your full name" required>
-            </label>
-
-            <label class="field">
-                <span>Department</span>
-                <select name="department" required>
-                    <option value="">Select your department</option>
-                    {% for code, name in departments.items() %}
-                    <option value="{{ code }}"
-                        {{ 'selected' if form_data.get('department') == code }}>
-                        {{ name }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </label>
-
-            <label class="field">
-                <span>Year of Study</span>
-                <select name="year" required>
-                    <option value="">Select your year</option>
-                    {% for year in years %}
-                    <option value="{{ year }}"
-                        {{ 'selected' if form_data.get('year') == year }}>
-                        {{ year }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </label>
+            {% if account %}
+            <p class="muted senior-registration-wide">
+                Registering as <strong>{{ account.full_name }}</strong>
+                · {{ account.department }} · {{ account.year }}.
+                These details come from your account.
+            </p>
+            {% endif %}
 
             <label class="field">
                 <span>Guidance Topic</span>
@@ -244,6 +225,21 @@
                     <span>→</span>
 
                 </a>
+
+                {% if session.get('user_id') and senior.user_id == session.get('user_id') %}
+                    <a href="{{ url_for('edit_senior', senior_id=senior.senior_id) }}"
+                       class="button button-light senior-action">
+                        Edit my profile
+                    </a>
+
+                    <form method="POST"
+                          action="{{ url_for('delete_senior', senior_id=senior.senior_id) }}"
+                          onsubmit="return confirm('Delete your senior profile? It will be removed from the directory.');">
+                        <button type="submit" class="button button-light senior-action">
+                            Delete my profile
+                        </button>
+                    </form>
+                {% endif %}
 
             </div>
 

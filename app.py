@@ -136,8 +136,7 @@ def create_tables():
         )
     """)
 
-    # Add user_id to tables created before this column existed
-    for table in ("Questions", "Projects"):
+    for table in ("Questions", "Projects", "Seniors"):
         if DATABASE_URL:
             conn.execute(
                 f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS user_id BIGINT"
@@ -364,19 +363,33 @@ def projects():
 
     conn.close()
 
-    return render_template("projects.html", projects=projects)
+    return render_template("projects.html", projects=projects, domains=PROJECT_DOMAINS)
 
-@app.route("/add-project", methods=["POST"])
-def add_project():
+PROJECT_DOMAINS = {
+    "Web Development": ("web", "visual-orange", "WEB DEVELOPMENT"),
+    "Artificial Intelligence & Machine Learning": ("ai", "visual-blue", "AI / ML"),
+    "Data Science": ("ai", "visual-blue", "DATA SCIENCE"),
+    "Cybersecurity": ("ai", "visual-purple", "CYBERSECURITY"),
+    "IoT & Embedded Systems": ("social", "visual-green", "IOT / HARDWARE"),
+    "App Development": ("web", "visual-orange", "APP DEVELOPMENT"),
+    "Robotics": ("social", "visual-green", "ROBOTICS"),
+    "Electronics & Hardware": ("social", "visual-green", "ELECTRONICS"),
+    "Design & UI/UX": ("design", "visual-purple", "DESIGN / UI UX"),
+    "Social Impact": ("social", "visual-green", "SOCIAL IMPACT"),
+    "Research": ("ai", "visual-blue", "RESEARCH"),
+    "Other": ("design", "visual-purple", "OTHER")
+}
 
-    # Only logged-in students can add projects
-    if not session.get("user_id"):
-        return redirect(url_for("login"))
 
-    title = request.form.get("title", "").strip()
-    domain = request.form.get("domain", "").strip()
-    description = request.form.get("description", "").strip()
-    raw_tech = request.form.get("tech_stack", "").strip()
+def read_project_form(form):
+    """Check the add/edit project form. Returns (values, error)."""
+
+    title = form.get("title", "").strip()
+    domains = [d.strip() for d in form.getlist("domain") if d.strip()]
+    domains = list(dict.fromkeys(domains))
+    other_category = " ".join(form.get("other_category", "").replace(",", " ").split())
+    description = form.get("description", "").strip()
+    raw_tech = form.get("tech_stack", "").strip()
 
     if "," in raw_tech:
         tech_items = raw_tech.split(",")
@@ -385,47 +398,45 @@ def add_project():
 
     tech_items = [item.strip() for item in tech_items if item.strip()]
     tech_stack = ", ".join(tech_items) or "Not specified"
-    department = request.form.get("department", "").strip() or "Student"
-    year = request.form.get("year", "").strip()
-    seeking = request.form.get("seeking", "No").strip()
-    roles = request.form.get("roles", "").strip()
+    department = form.get("department", "").strip() or "Student"
+    year = form.get("year", "").strip()
+    seeking = form.get("seeking", "No").strip()
+    roles = form.get("roles", "").strip()
 
-    # Validate required fields
-    if not title or not domain or not description:
-        return "Please fill in all required fields.", 400
+    if not title or not domains or not description:
+        return None, "Please fill in all required fields."
 
     if len(title) > 120 or len(description) > 1500:
-        return "Title or description is too long.", 400
+        return None, "Title or description is too long."
 
     if len(tech_stack) > 300 or len(roles) > 300:
-        return "Technology stack or roles information is too long.", 400
+        return None, "Technology stack or roles information is too long."
 
     if len(department) > 100 or len(year) > 40:
-        return "Department or year information is too long.", 400
+        return None, "Department or year information is too long."
 
     if seeking not in ["Yes", "No"]:
-        return "Invalid collaboration option.", 400
+        return None, "Invalid collaboration option."
 
-    # Match project domains with existing category filters and styles
-    domain_map = {
-        "Web Development": ("web", "visual-orange", "WEB DEVELOPMENT"),
-        "Artificial Intelligence & Machine Learning": ("ai", "visual-blue", "AI / ML"),
-        "Data Science": ("ai", "visual-blue", "DATA SCIENCE"),
-        "Cybersecurity": ("ai", "visual-purple", "CYBERSECURITY"),
-        "IoT & Embedded Systems": ("social", "visual-green", "IOT / HARDWARE"),
-        "App Development": ("web", "visual-orange", "APP DEVELOPMENT"),
-        "Robotics": ("social", "visual-green", "ROBOTICS"),
-        "Electronics & Hardware": ("social", "visual-green", "ELECTRONICS"),
-        "Design & UI/UX": ("design", "visual-purple", "DESIGN / UI UX"),
-        "Social Impact": ("social", "visual-green", "SOCIAL IMPACT"),
-        "Research": ("ai", "visual-blue", "RESEARCH"),
-        "Other": ("design", "visual-purple", "OTHER")
-    }
+    if any(d not in PROJECT_DOMAINS for d in domains):
+        return None, "Please select a valid project category."
 
-    if domain not in domain_map:
-        return "Please select a valid project category.", 400
+    if len(domains) > 4:
+        return None, "Please choose up to 4 categories."
 
-    category, visual_class, visual_label = domain_map[domain]
+    if "Other" in domains:
+        if not other_category:
+            return None, 'You chose "Other". Please type your own category.'
+        if len(other_category) > 40:
+            return None, "Your own category must be 40 characters or fewer."
+    labels = [other_category if d == "Other" else d for d in domains]
+    tag_label = ", ".join(dict.fromkeys(labels))
+
+    category = " ".join(dict.fromkeys(PROJECT_DOMAINS[d][0] for d in domains))
+
+    _, visual_class, visual_label = PROJECT_DOMAINS[domains[0]]
+    if domains[0] == "Other":
+        visual_label = other_category.upper()
 
     availability = (
         "Open to collaborators"
@@ -445,6 +456,31 @@ def add_project():
     if year:
         lead_info += f" | {year}"
 
+    return {
+        "title": title,
+        "category": category,
+        "visual_class": visual_class,
+        "visual_label": visual_label,
+        "tag_label": tag_label,
+        "availability": availability,
+        "description": description,
+        "tech_stack": tech_stack,
+        "roles_needed": roles_needed,
+        "lead_info": lead_info
+    }, None
+
+
+@app.route("/add-project", methods=["POST"])
+def add_project():
+
+    # Only logged-in students can add projects
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    values, error = read_project_form(request.form)
+    if error:
+        return error, 400
+
     conn = get_db_connection()
 
     try:
@@ -456,36 +492,120 @@ def add_project():
              user_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
-                title, category, visual_class, visual_label, domain,
-                availability, description, tech_stack, roles_needed, lead_info,
-                session["user_id"]
+                values["title"], values["category"], values["visual_class"],
+                values["visual_label"], values["tag_label"], values["availability"],
+                values["description"], values["tech_stack"], values["roles_needed"],
+                values["lead_info"], session["user_id"]
             )
         )
-
         conn.commit()
 
     except (sqlite3.IntegrityError, psycopg.IntegrityError):
         conn.close()
         return "A project with this title already exists. Please choose another title.", 400
-    
+
     conn.close()
 
     return redirect(url_for("projects"))
 
+
+@app.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
+def edit_project(project_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # Only load the project if it belongs to this user
+    project = execute_query(
+        conn,
+        "SELECT * FROM Projects WHERE project_id = ? AND user_id = ?",
+        (project_id, user_id)
+    ).fetchone()
+
+    if project is None:
+        conn.close()
+        return "Project not found, or you are not allowed to edit it.", 404
+
+    if request.method == "POST":
+        values, error = read_project_form(request.form)
+
+        if not error:
+            try:
+                execute_query(
+                    conn,
+                    """UPDATE Projects
+                    SET title = ?, category = ?, visual_class = ?, visual_label = ?,
+                        tag_label = ?, availability = ?, description = ?,
+                        tech_stack = ?, roles_needed = ?, lead_info = ?
+                    WHERE project_id = ? AND user_id = ?""",
+                    (
+                        values["title"], values["category"], values["visual_class"],
+                        values["visual_label"], values["tag_label"], values["availability"],
+                        values["description"], values["tech_stack"], values["roles_needed"],
+                        values["lead_info"], project_id, user_id
+                    )
+                )
+                conn.commit()
+                conn.close()
+                return redirect(url_for("projects"))
+
+            except (sqlite3.IntegrityError, psycopg.IntegrityError):
+                error = "A project with this title already exists. Please choose another title."
+
+        conn.close()
+        return render_template(
+            "edit_project.html",
+            project_id=project_id,
+            form_data=request.form,
+            error=error,
+            domains=PROJECT_DOMAINS
+        ), 400
+
+    lead_parts = project["lead_info"].split(" | ")
+    is_seeking = project["availability"] == "Open to collaborators"
+    saved_labels = [label.strip() for label in project["tag_label"].split(",") if label.strip()]
+    chosen_domains = [label for label in saved_labels if label in PROJECT_DOMAINS]
+    custom_labels = [label for label in saved_labels if label not in PROJECT_DOMAINS]
+    if custom_labels:
+        chosen_domains.append("Other")
+
+    form_data = {
+        "title": project["title"],
+        "domain": chosen_domains,
+        "other_category": custom_labels[0] if custom_labels else "",
+        "description": project["description"],
+        "tech_stack": "" if project["tech_stack"] == "Not specified" else project["tech_stack"],
+        "department": lead_parts[1] if len(lead_parts) > 1 else "",
+        "year": lead_parts[2] if len(lead_parts) > 2 else "",
+        "seeking": "Yes" if is_seeking else "No",
+        "roles": (
+            project["roles_needed"]
+            if project["roles_needed"] not in ("Open to collaborators", "No roles listed")
+            else ""
+        )
+    }
+
+    conn.close()
+    return render_template(
+        "edit_project.html",
+        project_id=project_id,
+        form_data=form_data,
+        error=None,
+        domains=PROJECT_DOMAINS
+    )
+
 @app.route("/project-interest", methods=["POST"])
 def project_interest():
 
-    student_name = request.form.get("name", "").strip()
-    student_email = request.form.get("email", "").strip()
+    user_id = session.get("user_id")
+    if not user_id:
+        return "Please log in to join a project.", 401
+
     contribution = request.form.get("message", "").strip()
     project_id = request.form.get("project_id", "").strip()
-
-    # Validate the submitted information
-    if not student_name or not student_email or len(student_name) > 80:
-        return "Please enter a valid name and email.", 400
-
-    if "@" not in student_email or len(student_email) > 254:
-        return "Please enter a valid email address.", 400
 
     if not contribution or len(contribution) < 10 or len(contribution) > 400:
         return "Contribution message must be between 10 and 400 characters.", 400
@@ -510,6 +630,33 @@ def project_interest():
         conn.close()
         return "Selected project does not exist.", 404
 
+    # Take name and email from the student's account, not from the form
+    user = execute_query(
+        conn,
+        "SELECT full_name, email FROM Users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+    if user is None:
+        conn.close()
+        session.clear()
+        return "Your account was not found. Please log in again.", 401
+
+    student_name = user["full_name"]
+    student_email = user["email"]
+
+    # Stop the same student joining the same project twice
+    already_joined = execute_query(
+        conn,
+        """SELECT interest_id FROM ProjectInterests
+        WHERE project_id = ? AND student_email = ?""",
+        (project_id, student_email)
+    ).fetchone()
+
+    if already_joined:
+        conn.close()
+        return "You have already sent interest for this project.", 400
+
     execute_query(
         conn,
         """INSERT INTO ProjectInterests
@@ -528,15 +675,86 @@ SENIOR_DEPARTMENTS = {
     "ise": "Information Science",
     "ece": "Electronics & Communication",
     "me": "Mechanical Engineering",
-    "eee": "Electrical & Electronics"
+    "eee": "Electrical & Electronics",
+    "other": "Other"
 }
+
+# Department names used on the student registration page -> Senior Directory codes
+ACCOUNT_DEPARTMENTS = {
+    "Computer Science and Engineering": "cse",
+    "Information Science and Engineering": "ise",
+    "Electronics and Communication": "ece",
+    "Electrical and Electronics": "eee",
+    "Mechanical Engineering": "me",
+    "Other": "other"
+}
+
 SENIOR_TOPICS = {
     "software": "Coding and Software",
     "data": "AI and Data",
     "design": "Design",
     "career": "Internships and Careers"
 }
-SENIOR_YEARS = ("3rd Year", "4th Year")
+ACCOUNT_YEARS = ("1st Year", "2nd Year", "3rd Year", "4th Year")
+
+
+def get_account(conn, user_id):
+    """The logged-in student's details from registration."""
+    return execute_query(
+        conn,
+        "SELECT full_name, department, year FROM Users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+
+def senior_details_from_account(account):
+    """Name, department and year for a senior profile, taken from the account.
+    Returns (details, error)."""
+
+    if account is None:
+        return None, "Your account was not found. Please log in again."
+
+    full_name = account["full_name"]
+    department = ACCOUNT_DEPARTMENTS.get(account["department"], "other")
+
+    initials = "".join(part[0] for part in full_name.split()[:2]).upper() or "?"
+    avatar_classes = (
+        "avatar-blue", "avatar-purple", "avatar-teal",
+        "avatar-orange", "avatar-rose", "avatar-green"
+    )
+    avatar_class = avatar_classes[sum(map(ord, initials)) % len(avatar_classes)]
+
+    return {
+        "full_name": full_name,
+        "department": department,
+        "department_name": SENIOR_DEPARTMENTS[department],
+        "year": account["year"],
+        "initials": initials,
+        "avatar_class": avatar_class
+    }, None
+
+
+def read_senior_form(form):
+    """Check the fields the student types in. Returns (values, error)."""
+
+    topic = form.get("topic", "").strip()
+    tags = ",".join(
+        tag.strip() for tag in form.get("tags", "").split(",")
+        if tag.strip()
+    )
+    bio = form.get("bio", "").strip()
+
+    if not all([topic, tags, bio]):
+        return None, "Please complete all fields."
+
+    if len(bio) > 500 or len(tags) > 150:
+        return None, "Please keep your bio and skills within the stated limits."
+
+    if topic not in SENIOR_TOPICS:
+        return None, "Please choose a valid guidance topic."
+
+    return {"topic": topic, "tags": tags, "bio": bio}, None
+
 
 def render_seniors_page(
     registration_success=False,
@@ -550,19 +768,25 @@ def render_seniors_page(
         "SELECT * FROM Seniors ORDER BY senior_id"
     ).fetchall()
 
+    # Shown in the register form: "Registering as <name> · <department> · <year>"
+    account = None
+    if session.get("user_id"):
+        account = get_account(conn, session["user_id"])
+
     conn.close()
 
     return render_template(
         "seniors.html",
         seniors=seniors,
+        account=account,
         registration_success=registration_success,
         registration_form_open=registration_form_open,
         registration_error=registration_error,
         form_data=form_data or {},
         departments=SENIOR_DEPARTMENTS,
-        topics=SENIOR_TOPICS,
-        years=SENIOR_YEARS
+        topics=SENIOR_TOPICS
     )
+
 
 @app.route("/seniors")
 def seniors():
@@ -571,63 +795,59 @@ def seniors():
         registration_form_open=request.args.get("register") == "1"
     )
 
+
 @app.route("/register-senior", methods=["GET", "POST"])
 def register_senior():
+
+    # Only logged-in students can create a senior profile
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
     if request.method == "POST":
-        full_name = request.form.get("full_name", "").strip()
-        department = request.form.get("department", "").strip()
-        year = request.form.get("year", "").strip()
-        topic = request.form.get("topic", "").strip()
-        tags = ",".join(
-            tag.strip() for tag in request.form.get("tags", "").split(",")
-            if tag.strip()
-        )
-        bio = request.form.get("bio", "").strip()
+        conn = get_db_connection()
 
-        if not all([full_name, department, year, topic, tags, bio]):
-            error = "Please complete all fields."
-        elif len(full_name) > 100 or len(bio) > 500 or len(tags) > 150:
-            error = "Please keep your name, bio, and skills within the stated limits."
-        elif (
-            department not in SENIOR_DEPARTMENTS
-            or year not in SENIOR_YEARS
-            or topic not in SENIOR_TOPICS
-        ):
-            error = "Please choose a valid department, year, and guidance topic."
-        else:
-            initials = "".join(part[0] for part in full_name.split()[:2]).upper()
-            avatar_classes = (
-                "avatar-blue", "avatar-purple", "avatar-teal",
-                "avatar-orange", "avatar-rose", "avatar-green"
-            )
-            avatar_class = avatar_classes[sum(map(ord, initials)) % len(avatar_classes)]
-            conn = get_db_connection()
+        details, error = senior_details_from_account(get_account(conn, user_id))
 
-            try:
-                execute_query(
-                    conn,
-                    """INSERT INTO Seniors
-                    (full_name, department, department_name, year,
-                     initials, avatar_class, bio, topic, tags,
-                     availability, response_time)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (
-                        full_name, department, SENIOR_DEPARTMENTS[department], year,
-                        initials, avatar_class, bio, topic, tags,
-                        "Open to questions", "Usually replies in a day"
+        if not error:
+            values, error = read_senior_form(request.form)
+
+        if not error:
+            # One senior profile per account
+            existing = execute_query(
+                conn,
+                "SELECT senior_id FROM Seniors WHERE user_id = ?",
+                (user_id,)
+            ).fetchone()
+
+            if existing:
+                error = "You already have a senior profile. Use the Edit button on your card to change it."
+            else:
+                try:
+                    execute_query(
+                        conn,
+                        """INSERT INTO Seniors
+                        (full_name, department, department_name, year,
+                         initials, avatar_class, bio, topic, tags,
+                         availability, response_time, user_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            details["full_name"], details["department"],
+                            details["department_name"], details["year"],
+                            details["initials"], details["avatar_class"],
+                            values["bio"], values["topic"], values["tags"],
+                            "Open to questions", "Usually replies in a day",
+                            user_id
+                        )
                     )
-                )
-                conn.commit()
-            except (sqlite3.IntegrityError, psycopg.IntegrityError):
-                conn.close()
-                return render_seniors_page(
-                    registration_form_open=True,
-                    registration_error="A senior profile with this name already exists.",
-                    form_data=request.form
-                ), 400
+                    conn.commit()
+                    conn.close()
+                    return redirect(url_for("seniors", registered="1"))
 
-            conn.close()
-            return redirect(url_for("seniors", registered="1"))
+                except (sqlite3.IntegrityError, psycopg.IntegrityError):
+                    error = "A senior profile with your name already exists."
+
+        conn.close()
 
         return render_seniors_page(
             registration_form_open=True,
@@ -636,6 +856,172 @@ def register_senior():
         ), 400
 
     return render_seniors_page(registration_form_open=True)
+
+
+@app.route("/seniors/<int:senior_id>/edit", methods=["GET", "POST"])
+def edit_senior(senior_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # Only load the profile if it belongs to this user
+    senior = execute_query(
+        conn,
+        "SELECT * FROM Seniors WHERE senior_id = ? AND user_id = ?",
+        (senior_id, user_id)
+    ).fetchone()
+
+    if senior is None:
+        conn.close()
+        return "Profile not found, or you are not allowed to edit it.", 404
+
+    account = get_account(conn, user_id)
+
+    if request.method == "POST":
+        details, error = senior_details_from_account(account)
+
+        if not error:
+            values, error = read_senior_form(request.form)
+
+        if not error:
+            try:
+                # Name, department and year are refreshed from the account too
+                execute_query(
+                    conn,
+                    """UPDATE Seniors
+                    SET full_name = ?, department = ?, department_name = ?, year = ?,
+                        initials = ?, avatar_class = ?, bio = ?, topic = ?, tags = ?
+                    WHERE senior_id = ? AND user_id = ?""",
+                    (
+                        details["full_name"], details["department"],
+                        details["department_name"], details["year"],
+                        details["initials"], details["avatar_class"],
+                        values["bio"], values["topic"], values["tags"],
+                        senior_id, user_id
+                    )
+                )
+                conn.commit()
+                conn.close()
+                return redirect(url_for("seniors"))
+
+            except (sqlite3.IntegrityError, psycopg.IntegrityError):
+                error = "A senior profile with your name already exists."
+
+        conn.close()
+        return render_template(
+            "edit_senior.html",
+            senior_id=senior_id,
+            account=account,
+            form_data=request.form,
+            error=error,
+            topics=SENIOR_TOPICS
+        ), 400
+
+    # GET: fill the form with the profile's current details
+    form_data = {
+        "topic": senior["topic"],
+        "tags": senior["tags"].replace(",", ", "),
+        "bio": senior["bio"]
+    }
+
+    conn.close()
+    return render_template(
+        "edit_senior.html",
+        senior_id=senior_id,
+        account=account,
+        form_data=form_data,
+        error=None,
+        topics=SENIOR_TOPICS
+    )
+
+
+@app.route("/seniors/<int:senior_id>/delete", methods=["POST"])
+def delete_senior(senior_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # The user_id check means people can only delete their own profile
+    execute_query(
+        conn,
+        "DELETE FROM Seniors WHERE senior_id = ? AND user_id = ?",
+        (senior_id, user_id)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("seniors"))
+
+@app.route("/account", methods=["GET", "POST"])
+def account():
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    user = execute_query(
+        conn,
+        "SELECT full_name, email, department, year FROM Users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+    if user is None:
+        conn.close()
+        session.clear()
+        return redirect(url_for("login"))
+
+    senior = execute_query(
+        conn,
+        "SELECT senior_id FROM Seniors WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+    error = None
+
+    if request.method == "POST":
+        year = request.form.get("year", "").strip()
+
+        if year not in ACCOUNT_YEARS:
+            error = "Please choose a valid year."
+
+        else:
+            execute_query(
+                conn,
+                "UPDATE Users SET year = ? WHERE user_id = ?",
+                (year, user_id)
+            )
+
+            # Keep the Senior Directory card in step with the account
+            if senior:
+                execute_query(
+                    conn,
+                    "UPDATE Seniors SET year = ? WHERE user_id = ?",
+                    (year, user_id)
+                )
+
+            conn.commit()
+            conn.close()
+            return redirect(url_for("account", updated="1"))
+
+    conn.close()
+
+    return render_template(
+        "account.html",
+        user=user,
+        years=ACCOUNT_YEARS,
+        has_senior_profile=senior is not None,
+        error=error,
+        updated=request.args.get("updated") == "1"
+    ), (400 if error else 200)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

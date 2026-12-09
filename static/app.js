@@ -21,8 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openSeniorRegistration = () => {
       seniorRegistrationPanel.showModal();
       seniorRegistrationToggle.setAttribute("aria-expanded", "true");
-      seniorRegistrationPanel.querySelector("input[name='full_name']").focus();
-    };
+      seniorRegistrationPanel.querySelector("select[name='topic']")?.focus();    };
 
     const closeSeniorRegistration = () => {
       if (seniorRegistrationPanel.open) seniorRegistrationPanel.close();
@@ -84,7 +83,57 @@ document.addEventListener("DOMContentLoaded", () => {
     applyQuestionFilters();
   }
 
-  // Projects: category filter.
+  // Project forms: "Select categories" dropdown with tick boxes.
+  const MAX_CATEGORIES = 4;
+
+  document.querySelectorAll(".category-select").forEach(picker => {
+    const form = picker.closest("form");
+    const text = picker.querySelector(".category-select-text");
+    const boxes = [...picker.querySelectorAll("input[name='domain']")];
+    const error = picker.parentElement.querySelector(".category-error");
+    const otherField = form?.querySelector(".other-category-field");
+    const otherInput = otherField?.querySelector("input");
+
+    const update = () => {
+      const chosen = boxes.filter(box => box.checked).map(box => box.value);
+
+      // Show the chosen categories in the box
+      text.textContent = chosen.length ? chosen.join(", ") : "Select categories";
+
+      // No more than 4: grey out the rest once 4 are ticked
+      boxes.forEach(box => {
+        box.disabled = !box.checked && chosen.length >= MAX_CATEGORIES;
+      });
+
+      // "Your own category" only when Other is ticked
+      if (otherField) {
+        const otherChosen = chosen.includes("Other");
+        otherField.style.display = otherChosen ? "" : "none";
+        otherInput.required = otherChosen;
+      }
+
+      if (chosen.length && error) error.textContent = "";
+    };
+
+    boxes.forEach(box => box.addEventListener("change", update));
+    update();  // on the edit page, show the saved choices straight away
+
+    // At least one category must be ticked
+    form?.addEventListener("submit", event => {
+      if (!boxes.some(box => box.checked)) {
+        event.preventDefault();
+        picker.open = true;
+        if (error) error.textContent = "Please select at least one category.";
+      }
+    });
+  });
+
+  // Close an open category list when clicking anywhere outside it
+  document.addEventListener("click", event => {
+    document.querySelectorAll(".category-select[open]").forEach(picker => {
+      if (!picker.contains(event.target)) picker.open = false;
+    });
+  });
   const projectCategory = document.getElementById("projectCategory");
 
   if (projectCategory) {
@@ -96,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       cards.forEach(card => {
         const show = projectCategory.value === "all" ||
-          card.dataset.category === projectCategory.value;
+          card.dataset.category.split(" ").includes(projectCategory.value);
 
         card.classList.toggle("hidden", !show);
 
