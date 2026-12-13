@@ -75,3 +75,6 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .join-modal-form .field .category-select-text{font-size:14px;font-weight:500;color:#0f172a}
 .join-modal-form .category-options input{width:16px;height:16px;padding:0}
 .view-proj-btn.is-disabled{color:#94a3b8;background:#f8fafc;border-color:#e2e8f0;cursor:default}
+.senior-availability.is-closed{color:#64748b}
+.senior-availability.is-closed::before{background:#94a3b8}
+.senior-action.is-disabled{background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;cursor:not-allowed;box-shadow:none}

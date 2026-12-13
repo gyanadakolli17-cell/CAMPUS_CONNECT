@@ -107,6 +107,30 @@
                           required>{{ form_data.get('bio', '') }}</textarea>
             </label>
 
+            <label class="field">
+                <span>Are you taking questions right now?</span>
+                <select name="availability" required>
+                    {% for option in SENIOR_AVAILABILITY %}
+                    <option value="{{ option }}"
+                        {{ 'selected' if form_data.get('availability') == option }}>
+                        {{ option }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="field">
+                <span>How often can you reply?</span>
+                <select name="response_time" required>
+                    {% for option in SENIOR_RESPONSE_TIMES %}
+                    <option value="{{ option }}"
+                        {{ 'selected' if form_data.get('response_time', 'Usually replies in a day') == option }}>
+                        {{ option }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
             {% if registration_error %}
             <p class="form-feedback form-error senior-registration-wide"
                role="alert">{{ registration_error }}</p>
@@ -210,7 +234,9 @@
 
                 <div class="senior-details">
 
-                    <span class="senior-availability">
+                    {% set taking_questions = senior.availability != 'Not taking questions right now' %}
+
+                    <span class="senior-availability {{ '' if taking_questions else 'is-closed' }}">
                         {{ senior.availability }}
                     </span>
 
@@ -218,6 +244,7 @@
 
                 </div>
 
+                {% if taking_questions %}
                 <a href="{{ url_for('ask_seniors') }}"
                    class="button button-primary senior-action">
 
@@ -225,6 +252,12 @@
                     <span>→</span>
 
                 </a>
+                {% else %}
+                <span class="button senior-action is-disabled"
+                      title="This senior is not taking questions right now">
+                    Not taking questions
+                </span>
+                {% endif %}
 
                 {% if session.get('user_id') and senior.user_id == session.get('user_id') %}
                     <div class="owner-actions">

@@ -783,6 +783,17 @@ SENIOR_TOPICS = {
 }
 ACCOUNT_YEARS = ("1st Year", "2nd Year", "3rd Year", "4th Year")
 
+# Chosen by the senior when registering or editing their profile
+SENIOR_AVAILABILITY = ("Open to questions", "Not taking questions right now")
+SENIOR_RESPONSE_TIMES = (
+    "Usually replies within a few hours",
+    "Usually replies in a day",
+    "Usually replies in 2 days",
+    "Usually replies within a week"
+)
+app.jinja_env.globals["SENIOR_AVAILABILITY"] = SENIOR_AVAILABILITY
+app.jinja_env.globals["SENIOR_RESPONSE_TIMES"] = SENIOR_RESPONSE_TIMES
+
 
 def get_account(conn, user_id):
     """The logged-in student's details from registration."""
@@ -829,6 +840,8 @@ def read_senior_form(form):
         if tag.strip()
     )
     bio = form.get("bio", "").strip()
+    availability = form.get("availability", "").strip()
+    response_time = form.get("response_time", "").strip()
 
     if not all([topic, tags, bio]):
         return None, "Please complete all fields."
@@ -839,7 +852,16 @@ def read_senior_form(form):
     if topic not in SENIOR_TOPICS:
         return None, "Please choose a valid guidance topic."
 
-    return {"topic": topic, "tags": tags, "bio": bio}, None
+    if availability not in SENIOR_AVAILABILITY:
+        return None, "Please choose whether you are open to questions."
+
+    if response_time not in SENIOR_RESPONSE_TIMES:
+        return None, "Please choose how quickly you usually reply."
+
+    return {
+        "topic": topic, "tags": tags, "bio": bio,
+        "availability": availability, "response_time": response_time
+    }, None
 
 
 def render_seniors_page(
@@ -922,8 +944,7 @@ def register_senior():
                             details["department_name"], details["year"],
                             details["initials"], details["avatar_class"],
                             values["bio"], values["topic"], values["tags"],
-                            "Open to questions", "Usually replies in a day",
-                            user_id
+                            values["availability"], values["response_time"],                            user_id
                         )
                     )
                     conn.commit()
@@ -979,13 +1000,15 @@ def edit_senior(senior_id):
                     conn,
                     """UPDATE Seniors
                     SET full_name = ?, department = ?, department_name = ?, year = ?,
-                        initials = ?, avatar_class = ?, bio = ?, topic = ?, tags = ?
+                        initials = ?, avatar_class = ?, bio = ?, topic = ?, tags = ?,
+                        availability = ?, response_time = ?
                     WHERE senior_id = ? AND user_id = ?""",
                     (
                         details["full_name"], details["department"],
                         details["department_name"], details["year"],
                         details["initials"], details["avatar_class"],
                         values["bio"], values["topic"], values["tags"],
+                        values["availability"], values["response_time"],
                         senior_id, user_id
                     )
                 )
@@ -1010,7 +1033,9 @@ def edit_senior(senior_id):
     form_data = {
         "topic": senior["topic"],
         "tags": senior["tags"].replace(",", ", "),
-        "bio": senior["bio"]
+        "bio": senior["bio"],
+        "availability": senior["availability"],
+        "response_time": senior["response_time"]
     }
 
     conn.close()

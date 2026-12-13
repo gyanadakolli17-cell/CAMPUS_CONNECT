@@ -53,6 +53,24 @@
         <textarea name="bio" maxlength="500" rows="4" required>{{ form_data.get('bio', '') }}</textarea>
       </label>
 
+      <label class="field">
+        <span>Are you taking questions right now?</span>
+        <select name="availability" required>
+          {% for option in SENIOR_AVAILABILITY %}
+            <option value="{{ option }}" {{ 'selected' if form_data.get('availability') == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field">
+        <span>How often can you reply?</span>
+        <select name="response_time" required>
+          {% for option in SENIOR_RESPONSE_TIMES %}
+            <option value="{{ option }}" {{ 'selected' if form_data.get('response_time') == option }}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
       {% if error %}
         <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
       {% endif %}
