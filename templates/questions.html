@@ -88,14 +88,23 @@
                     <p>Category: {{ q["category"] }}</p>
 
                     <small>Posted: {{ q["created_at"] }}</small>
+                    {% if q["edited_at"] %}
+                        <small class="edited-tag" title="This question was changed after it was posted">
+                            ✎ Edited {{ q["edited_at"]|time_ago }}
+                        </small>
+                    {% endif %}
 
                     {% if session.get('user_id') and q["user_id"] == session.get('user_id') %}
-                        <form method="POST"
-                              action="{{ url_for('delete_question', question_id=q['question_id']) }}"
-                              onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
-                            <input type="hidden" name="next" value="questions">
-                            <button type="submit">Delete question</button>
-                        </form>
+                        <div class="owner-actions">
+                            <span class="owner-label">Your question</span>
+                            <a href="{{ url_for('edit_question', question_id=q['question_id'], next='questions') }}">Edit</a>
+                            <form method="POST"
+                                  action="{{ url_for('delete_question', question_id=q['question_id']) }}"
+                                  onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
+                                <input type="hidden" name="next" value="questions">
+                                <button class="danger" type="submit">Delete</button>
+                            </form>
+                        </div>
                     {% endif %}
 
                     <h4>Answers</h4>

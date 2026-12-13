@@ -17,8 +17,7 @@
            class="{{ 'active' if page in ['information', 'circular_detail'] }}">Information</a>
 
         <a href="{{ url_for('ask_seniors') }}"
-           class="{{ 'active' if page in ['ask_seniors', 'questions'] }}">Ask Seniors</a>
-
+           class="{{ 'active' if page in ['ask_seniors', 'questions', 'edit_question'] }}">Ask Seniors</a>
         <a href="{{ url_for('projects') }}"
            class="{{ 'active' if page in ['projects', 'edit_project'] }}">Projects</a>
         <a href="{{ url_for('seniors') }}"

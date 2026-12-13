@@ -1,6 +1,6 @@
 
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from flask import Flask, render_template, request, redirect, url_for, session
 import sqlite3
 from pathlib import Path
@@ -9,6 +9,39 @@ from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+
+@app.template_filter("time_ago")
+def time_ago(value):
+    """Turn a saved time into '5 min ago', '2 hr ago', '3 days ago'.
+    Times are saved in UTC. SQLite gives text and PostgreSQL gives a
+    datetime, so handle both."""
+    if not value:
+        return ""
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return ""
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    seconds = max(0, int((now - value).total_seconds()))
+
+    def ago(amount, unit):
+        return f"{amount} {unit}{'' if amount == 1 else 's'} ago"
+
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{seconds // 60} min ago"
+    if seconds < 86400:
+        return ago(seconds // 3600, "hour")
+    if seconds < 30 * 86400:
+        return ago(seconds // 86400, "day")
+    if seconds < 365 * 86400:
+        return ago(seconds // (30 * 86400), "month")
+    return ago(seconds // (365 * 86400), "year")
 
 app.config["SECRET_KEY"] = os.environ.get(
     "SECRET_KEY",
@@ -147,6 +180,26 @@ def create_tables():
             ]
             if "user_id" not in columns:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER")
+
+    # Optional link to the project (GitHub, live demo, Drive...)
+    if DATABASE_URL:
+        conn.execute("ALTER TABLE Projects ADD COLUMN IF NOT EXISTS project_url TEXT")
+    else:
+        project_columns = [
+            row["name"] for row in conn.execute("PRAGMA table_info(Projects)")
+        ]
+        if "project_url" not in project_columns:
+            conn.execute("ALTER TABLE Projects ADD COLUMN project_url TEXT")
+
+    # When a question was last edited (empty = never edited)
+    if DATABASE_URL:
+        conn.execute("ALTER TABLE Questions ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
+    else:
+        question_columns = [
+            row["name"] for row in conn.execute("PRAGMA table_info(Questions)")
+        ]
+        if "edited_at" not in question_columns:
+            conn.execute("ALTER TABLE Questions ADD COLUMN edited_at TIMESTAMP")
     
     conn.commit()
     conn.close()
@@ -380,6 +433,20 @@ PROJECT_DOMAINS = {
     "Other": ("design", "visual-purple", "OTHER")
 }
 
+PROJECT_AVAILABILITY = (
+    "Open for 1st/2nd Year",
+    "Open for 1st Year",
+    "Open for 2nd Year",
+    "Open for 2nd/3rd Year",
+    "1 Spot Available",
+    "2 Spots Available",
+    "Open to All Years",
+    "Team Full / Showcase Only",
+    "Open to collaborators",
+    "Not recruiting currently"
+)
+NOT_RECRUITING = ("Team Full / Showcase Only", "Not recruiting currently")
+app.jinja_env.globals["PROJECT_AVAILABILITY"] = PROJECT_AVAILABILITY
 
 def read_project_form(form):
     """Check the add/edit project form. Returns (values, error)."""
@@ -400,8 +467,11 @@ def read_project_form(form):
     tech_stack = ", ".join(tech_items) or "Not specified"
     department = form.get("department", "").strip() or "Student"
     year = form.get("year", "").strip()
+    lead_name = form.get("lead_info", "").strip()
+    availability_choice = form.get("availability", "").strip()
     seeking = form.get("seeking", "No").strip()
     roles = form.get("roles", "").strip()
+    project_url = form.get("project_url", "").strip()
 
     if not title or not domains or not description:
         return None, "Please fill in all required fields."
@@ -415,8 +485,21 @@ def read_project_form(form):
     if len(department) > 100 or len(year) > 40:
         return None, "Department or year information is too long."
 
-    if seeking not in ["Yes", "No"]:
+    if len(lead_name) > 180:
+        return None, "Project leader information is too long."
+
+    if availability_choice and availability_choice not in PROJECT_AVAILABILITY:
+        return None, 'Please choose a valid option for "Who are you looking for?".'
+
+    if not availability_choice and seeking not in ["Yes", "No"]:
         return None, "Invalid collaboration option."
+
+    # Only real web links, so a card can't link to "javascript:..." and similar
+    if project_url and not project_url.lower().startswith(("http://", "https://")):
+        return None, "Project link must start with http:// or https://"
+
+    if len(project_url) > 400:
+        return None, "Project link is too long."
 
     if any(d not in PROJECT_DOMAINS for d in domains):
         return None, "Please select a valid project category."
@@ -433,28 +516,27 @@ def read_project_form(form):
     tag_label = ", ".join(dict.fromkeys(labels))
 
     category = " ".join(dict.fromkeys(PROJECT_DOMAINS[d][0] for d in domains))
+    visual_class = PROJECT_DOMAINS[domains[0]][1]
+    banner_parts = [
+        other_category.upper() if d == "Other" else PROJECT_DOMAINS[d][2]
+        for d in domains
+    ]
+    visual_label = " & ".join(dict.fromkeys(banner_parts))
 
-    _, visual_class, visual_label = PROJECT_DOMAINS[domains[0]]
-    if domains[0] == "Other":
-        visual_label = other_category.upper()
+    # "Who are you looking for?" answer (older forms sent Yes/No instead)
+    if availability_choice:
+        availability = availability_choice
+        recruiting = availability_choice not in NOT_RECRUITING
+    else:
+        recruiting = seeking == "Yes"
+        availability = "Open to collaborators" if recruiting else "Not recruiting currently"
 
-    availability = (
-        "Open to collaborators"
-        if seeking == "Yes"
-        else "Not recruiting currently"
-    )
+    roles_needed = roles or ("Open to collaborators" if recruiting else "No roles listed")
 
-    roles_needed = (
-        roles if seeking == "Yes" and roles
-        else "Open to collaborators" if seeking == "Yes"
-        else "No roles listed"
-    )
-
-    # Use the logged-in user's name. Do not publish their email.
-    owner = session.get("user_name", "Student")
-    lead_info = f"{owner} | {department}"
+    lead = (lead_name or session.get("user_name", "Student")).replace("|", "/")
+    lead_info = f"{lead} | {department.replace('|', '/')}"
     if year:
-        lead_info += f" | {year}"
+        lead_info += f" | {year.replace('|', '/')}"
 
     return {
         "title": title,
@@ -466,7 +548,8 @@ def read_project_form(form):
         "description": description,
         "tech_stack": tech_stack,
         "roles_needed": roles_needed,
-        "lead_info": lead_info
+        "lead_info": lead_info,
+        "project_url": project_url or None
     }, None
 
 
@@ -489,13 +572,13 @@ def add_project():
             """INSERT INTO Projects
             (title, category, visual_class, visual_label, tag_label,
              availability, description, tech_stack, roles_needed, lead_info,
-             user_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+             project_url, user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 values["title"], values["category"], values["visual_class"],
                 values["visual_label"], values["tag_label"], values["availability"],
                 values["description"], values["tech_stack"], values["roles_needed"],
-                values["lead_info"], session["user_id"]
+                values["lead_info"], values["project_url"], session["user_id"]
             )
         )
         conn.commit()
@@ -539,13 +622,13 @@ def edit_project(project_id):
                     """UPDATE Projects
                     SET title = ?, category = ?, visual_class = ?, visual_label = ?,
                         tag_label = ?, availability = ?, description = ?,
-                        tech_stack = ?, roles_needed = ?, lead_info = ?
+                        tech_stack = ?, roles_needed = ?, lead_info = ?, project_url = ?
                     WHERE project_id = ? AND user_id = ?""",
                     (
                         values["title"], values["category"], values["visual_class"],
                         values["visual_label"], values["tag_label"], values["availability"],
                         values["description"], values["tech_stack"], values["roles_needed"],
-                        values["lead_info"], project_id, user_id
+                        values["lead_info"], values["project_url"], project_id, user_id
                     )
                 )
                 conn.commit()
@@ -581,11 +664,14 @@ def edit_project(project_id):
         "department": lead_parts[1] if len(lead_parts) > 1 else "",
         "year": lead_parts[2] if len(lead_parts) > 2 else "",
         "seeking": "Yes" if is_seeking else "No",
+        "lead_info": lead_parts[0],
+        "availability": project["availability"],
         "roles": (
             project["roles_needed"]
             if project["roles_needed"] not in ("Open to collaborators", "No roles listed")
             else ""
-        )
+        ),
+        "project_url": project["project_url"] or ""
     }
 
     conn.close()
@@ -1309,6 +1395,89 @@ def delete_question(question_id):
         next_page = "ask_seniors"
 
     return redirect(url_for(next_page))
+
+QUESTION_CATEGORIES = (
+    "Academics", "College life", "Career", "Projects", "General", "Placements"
+)
+QUESTION_SEPARATOR = "\n\nDetails:\n"
+
+
+@app.route("/questions/<int:question_id>/edit", methods=["GET", "POST"])
+def edit_question(question_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    # Which page to go back to afterwards
+    next_page = request.values.get("next", "ask_seniors")
+    if next_page not in ("ask_seniors", "questions"):
+        next_page = "ask_seniors"
+
+    conn = get_db_connection()
+
+    # Only load the question if it belongs to this user
+    question = execute_query(
+        conn,
+        "SELECT * FROM Questions WHERE question_id = ? AND user_id = ?",
+        (question_id, user_id)
+    ).fetchone()
+
+    if question is None:
+        conn.close()
+        return "Question not found, or you are not allowed to edit it.", 404
+
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        details = request.form.get("details", "").strip()
+        category = request.form.get("category", "").strip()
+
+        # Same rules as when asking a question
+        if len(title) < 8:
+            error = "The question title must be at least 8 characters."
+        elif len(details) < 10:
+            error = "The details must be at least 10 characters."
+        elif category not in QUESTION_CATEGORIES:
+            error = "Please choose a valid topic."
+        else:
+            new_text = title + QUESTION_SEPARATOR + details
+
+            # Only mark it as edited if something actually changed
+            if new_text != question["question_text"] or category != question["category"]:
+                execute_query(
+                    conn,
+                    """UPDATE Questions
+                    SET question_text = ?, category = ?, edited_at = CURRENT_TIMESTAMP
+                    WHERE question_id = ? AND user_id = ?""",
+                    (new_text, category, question_id, user_id)
+                )
+                conn.commit()
+            conn.close()
+            return redirect(url_for(next_page))
+
+        conn.close()
+        return render_template(
+            "edit_question.html",
+            question_id=question_id,
+            form_data=request.form,
+            categories=QUESTION_CATEGORIES,
+            next_page=next_page,
+            error=error
+        ), 400
+
+    # GET: split the saved text back into title and details
+    title, _, details = question["question_text"].partition(QUESTION_SEPARATOR)
+
+    conn.close()
+    return render_template(
+        "edit_question.html",
+        question_id=question_id,
+        form_data={"title": title, "details": details, "category": question["category"]},
+        categories=QUESTION_CATEGORIES,
+        next_page=next_page,
+        error=None
+    )
+
 
 @app.route("/circular/<topic>")
 def circular_detail(topic):

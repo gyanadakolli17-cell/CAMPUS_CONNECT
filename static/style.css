@@ -50,3 +50,28 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .field .category-options input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--blue)}
 .category-options input:disabled + *{opacity:.5}
 .category-error:empty{display:none}
+.owner-actions{display:flex;align-items:center;gap:16px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px}
+.owner-actions .owner-label{color:var(--muted);margin-right:auto}
+.owner-actions a,.owner-actions button{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer}
+.owner-actions a:hover,.owner-actions button:hover{text-decoration:underline}
+.owner-actions form{margin:0}
+.owner-actions .danger{color:#b43e4b}
+.edited-tag{font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;padding:2px 8px;border-radius:999px}
+.proj-modal-card{background:#fff;border-radius:18px;max-width:560px;width:100%;padding:28px;box-shadow:0 24px 48px rgba(15,23,42,.25);position:relative;max-height:90vh;overflow-y:auto}
+.modal-close-btn{position:absolute;top:18px;right:18px;width:34px;height:34px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-size:18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.modal-close-btn:hover{background:#e2e8f0}
+.modal-eyebrow{font-size:11px;font-weight:800;letter-spacing:.06em;color:#1d4ed8;text-transform:uppercase;margin:0 0 6px}
+.modal-title{font-size:22px;font-weight:800;color:#0f172a;margin:0 0 10px}
+.modal-desc{font-size:14.5px;line-height:1.6;color:#475569;margin:0 0 16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+.join-modal-form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.share-grid-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.join-modal-form .field{display:flex;flex-direction:column;gap:5px}
+.join-modal-form .field>span{font-size:13px;font-weight:700;color:#1e293b}
+.join-modal-form input,.join-modal-form select,.join-modal-form textarea{width:100%;height:auto;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:14px;color:#0f172a;background:#fff;box-sizing:border-box}
+@media(max-width:560px){.share-grid-two{grid-template-columns:1fr}}
+.edit-project-card{margin:0 auto;max-width:640px;max-height:none;overflow:visible}
+.join-modal-form .category-select summary{height:42px;border-color:#cbd5e1}
+.join-modal-form .field .category-select-text{font-size:14px;font-weight:500;color:#0f172a}
+.join-modal-form .category-options input{width:16px;height:16px;padding:0}
+.view-proj-btn.is-disabled{color:#94a3b8;background:#f8fafc;border-color:#e2e8f0;cursor:default}

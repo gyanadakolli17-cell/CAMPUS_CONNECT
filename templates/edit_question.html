@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Question | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% include "_navbar.html" %}
+
+<main class="page-shell">
+  <section class="project-interest" aria-labelledby="editQuestionHeading">
+    <div class="project-interest-heading">
+      <p class="eyebrow">EDIT QUESTION</p>
+      <h2 id="editQuestionHeading">Update your question</h2>
+      <p class="muted">Your changes appear on Ask Seniors as soon as you save. Answers already posted stay attached.</p>
+    </div>
+
+    <form class="project-interest-form" method="POST"
+          action="{{ url_for('edit_question', question_id=question_id) }}">
+      <input type="hidden" name="next" value="{{ next_page }}">
+
+      <label class="field">
+        <span>Topic</span>
+        <select name="category" required>
+          {% for category in categories %}
+            <option value="{{ category }}" {{ 'selected' if form_data.get('category') == category }}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Your question</span>
+        <input type="text" name="title" minlength="8" required
+               value="{{ form_data.get('title', '') }}">
+      </label>
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Details</span>
+        <textarea name="details" minlength="10" rows="5" required>{{ form_data.get('details', '') }}</textarea>
+      </label>
+
+      {% if error %}
+        <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
+      {% endif %}
+
+      <div class="interest-actions">
+        <button class="button button-primary" type="submit">Save changes</button>
+        <a class="button button-light" href="{{ url_for(next_page) }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -140,16 +140,24 @@
 
                 <div class="question-meta">
                     <span>Asked by a student</span>
+                    {% if question.edited_at %}
+                        <span class="edited-tag" title="This question was changed after it was posted">
+                            ✎ Edited {{ question.edited_at|time_ago }}
+                        </span>
+                    {% endif %}
                     <span>{{ answers|length }} {{ 'answer' if answers|length == 1 else 'answers' }}</span>
                 </div>
-
                 {% if session.get('user_id') and question.user_id == session.get('user_id') %}
-                    <form method="POST"
-                          action="{{ url_for('delete_question', question_id=question.question_id) }}"
-                          onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
-                        <input type="hidden" name="next" value="ask_seniors">
-                        <button class="button button-light" type="submit">Delete question</button>
-                    </form>
+                    <div class="owner-actions">
+                        <span class="owner-label">Your question</span>
+                        <a href="{{ url_for('edit_question', question_id=question.question_id) }}">Edit</a>
+                        <form method="POST"
+                              action="{{ url_for('delete_question', question_id=question.question_id) }}"
+                              onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
+                            <input type="hidden" name="next" value="ask_seniors">
+                            <button class="danger" type="submit">Delete</button>
+                        </form>
+                    </div>
                 {% endif %}
 
                 <div class="answers-block">

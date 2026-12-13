@@ -340,6 +340,55 @@
     padding: 5px 14px;
     margin-bottom: 18px;
   }
+
+  /* ===== Card layout ===== */
+  #projectGrid { gap: 20px; }
+
+  /* Equal-height cards; the footer sits at the bottom */
+  .project-card { display: flex; flex-direction: column; }
+  .project-card .project-visual { height: 132px; flex: none; }
+  .project-card .project-visual > b {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px;
+    max-width: 75%; text-align: right; line-height: 1.4;
+  }
+  .project-card-body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
+
+  /* Category pills + availability pill side by side */
+  .card-tags { justify-content: flex-start; gap: 6px; }
+  .proj-availability {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: #e8f7ef; color: #21865d;
+  }
+  .proj-availability.is-closed { background: #f0f2f6; color: #68758b; }
+
+  .project-card-body .proj-card-title { font-size: 18px; line-height: 1.3; margin: 12px 0 6px; }
+
+  /* 3-line description preview (full text is in Explore) */
+  .proj-card-desc {
+    font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0 0 12px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .tech-stack-row { margin: 0 0 16px; }
+  .tech-chip { padding: 3px 9px; background: #eef2ff; color: #3a4a7a; }
+
+  .project-card .project-footer { margin-top: auto; flex-direction: column; align-items: stretch; gap: 12px; }
+  .proj-card-leads { font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .project-btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .project-btn-group > * { flex: 1 1 auto; }
+  .explore-box-btn, .view-proj-btn, .join-box-btn { padding: 8px 12px; border-radius: 9px; }
+
+  .owner-actions {
+    display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed var(--line); font-size: 12.5px;
+  }
+  .owner-actions .owner-label { color: var(--muted); margin-right: auto; }
+  .owner-actions a, .owner-actions button {
+    background: none; border: 0; padding: 0; font: inherit; font-weight: 700;
+    color: var(--blue); cursor: pointer;
+  }
+  .owner-actions form { margin: 0; }
+  .owner-actions .danger { color: #b43e4b; }
 </style>
 </head>
 <body>
@@ -365,82 +414,6 @@
         <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
       {% endif %}
     </section>    
-    {% if session.get('user_id') %}
-    <section class="project-interest" id="add-project-form" aria-labelledby="addProjectHeading">
-      <div class="project-interest-heading">
-        <p class="eyebrow">SHARE YOUR WORK</p>
-        <h2 id="addProjectHeading">Add your project</h2>
-        <p class="muted">Tell the campus community what you're building and whether you're looking for collaborators.</p>
-      </div>
-
-      <form class="project-interest-form" method="POST" action="{{ url_for('add_project') }}">
-        <label class="field">
-          <span>Project title *</span>
-          <input type="text" name="title" maxlength="120" required>
-        </label>
-
-        <div class="field">
-          <span>Project categories *</span>
-          <details class="category-select">
-            <summary><span class="category-select-text">Select categories</span></summary>
-            <div class="category-options">
-              {% for domain in domains %}
-                <label>
-                  <input type="checkbox" name="domain" value="{{ domain }}">
-                  {{ domain }}
-                </label>
-              {% endfor %}
-            </div>
-          </details>
-          <small class="muted">Choose up to 4.</small>
-          <p class="form-feedback form-error category-error"></p>
-        </div>
-
-        <label class="field other-category-field" style="display: none;">
-          <span>Your own category *</span>
-          <input type="text" name="other_category" maxlength="40"
-                 placeholder="Example: Agriculture Tech">
-        </label>
-
-        <label class="field">
-          <span>Project description *</span>
-          <textarea name="description" maxlength="1500" rows="4" required></textarea>
-        </label>
-
-        <label class="field">
-          <span>Technologies used</span>
-          <input type="text" name="tech_stack" maxlength="300" placeholder="Example: Python, Flask, HTML, CSS">
-        </label>
-
-        <label class="field">
-          <span>Department</span>
-          <input type="text" name="department" maxlength="100" placeholder="Example: Computer Science">
-        </label>
-
-        <label class="field">
-          <span>Year of study</span>
-          <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
-        </label>
-
-        <label class="field">
-          <span>Are you looking for collaborators?</span>
-          <select name="seeking">
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>What roles are you looking for?</span>
-          <input type="text" name="roles" maxlength="300" placeholder="Example: Frontend developer, UI designer">
-        </label>
-
-        <div class="interest-actions">
-          <button class="button button-primary" type="submit">Publish project</button>
-        </div>
-      </form>
-    </section>
-    {% endif %}
 
     <section class="card-grid three-col" id="projectGrid">
       {% for project in projects %}
@@ -458,12 +431,16 @@
         <div class="project-card-body">
           <div class="card-tags">
             {% for label in project.tag_label.split(',') %}
-              <span class="pill">{{ label.strip() }}</span>
+              <span class="pill pill-blue">{{ label.strip() }}</span>
             {% endfor %}
-            <span class="muted small">{{ project.availability }}</span>
+            <span class="proj-availability {{ 'is-closed' if project.availability.startswith(('Not', 'Team Full')) }}">
+              {{ project.availability }}
+            </span>
           </div>
 
           <h3 class="proj-card-title">{{ project.title }}</h3>
+
+          <p class="proj-card-desc">{{ project.description }}</p>
 
           <div class="tech-stack-row">
             {% for tech in project.tech_stack.split(',') %}
@@ -485,7 +462,6 @@
                 Explore
               </button>
 
-<<<<<<< HEAD
               {% if project.project_url %}
                 <a class="view-proj-btn"
                    href="{{ project.project_url }}"
@@ -493,16 +469,12 @@
                    rel="noopener noreferrer">
                   View Project ↗
                 </a>
+              {% else %}
+                <span class="view-proj-btn is-disabled" title="No project link has been added yet">
+                  No link yet
+                </span>
               {% endif %}
 
-              <button
-                class="join-box-btn"
-                type="button"
-                data-project-id="{{ project.project_id }}"
-                onclick="openJoinPopup('{{ project.project_id }}')">
-                Join
-              </button>
-=======
               {% if session.get('user_id') %}
                 <button
                   class="join-box-btn"
@@ -514,19 +486,17 @@
               {% else %}
                 <a class="join-box-btn" href="{{ url_for('login') }}">Log in to join</a>
               {% endif %}
->>>>>>> ce28465 (Account, edit option)
             </div>
           </div>
 
           {% if session.get('user_id') and project.user_id == session.get('user_id') %}
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <a class="button button-light"
-                 href="{{ url_for('edit_project', project_id=project.project_id) }}">Edit project</a>
-
+            <div class="owner-actions">
+              <span class="owner-label">Your project</span>
+              <a href="{{ url_for('edit_project', project_id=project.project_id) }}">Edit</a>
               <form method="POST"
                     action="{{ url_for('delete_project', project_id=project.project_id) }}"
                     onsubmit="return confirm('Delete this project? Interest requests sent for it will be deleted too.');">
-                <button class="button button-light" type="submit">Delete project</button>
+                <button class="danger" type="submit">Delete</button>
               </form>
             </div>
           {% endif %}
@@ -553,30 +523,31 @@
               <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required>
             </label>
 
-            <label class="field">
-              <span>Project category *</span>
-              <select name="domain" required>
-                <option value="">Choose a category</option>
-                <option value="Web Development">Web Development</option>
-                <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence &amp; Machine Learning</option>
-                <option value="Data Science">Data Science</option>
-                <option value="Cybersecurity">Cybersecurity</option>
-                <option value="IoT & Embedded Systems">IoT &amp; Embedded Systems</option>
-                <option value="App Development">App Development</option>
-                <option value="Robotics">Robotics</option>
-                <option value="Electronics & Hardware">Electronics &amp; Hardware</option>
-                <option value="Design & UI/UX">Design &amp; UI/UX</option>
-                <option value="Social Impact">Social Impact</option>
-                <option value="Research">Research</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
+            <div class="field">
+              <span>Project categories *</span>
+              <details class="category-select">
+                <summary><span class="category-select-text">Select categories</span></summary>
+                <div class="category-options">
+                  {% for domain in domains %}
+                    <label>
+                      <input type="checkbox" name="domain" value="{{ domain }}">
+                      {{ domain }}
+                    </label>
+                  {% endfor %}
+                </div>
+              </details>
+              <p class="form-feedback form-error category-error"></p>
+            </div>
           </div>
 
-          <label class="field">
-            <span>Project Link (GitHub Repo / Live Demo / Drive Link) *</span>
-            <input type="url" name="project_url" maxlength="400" placeholder="https://github.com/username/project" required>
+          <label class="field other-category-field" style="display: none;">
+            <span>Your own category *</span>
+            <input type="text" name="other_category" maxlength="40" placeholder="Example: Agriculture Tech">
           </label>
+
+          <label class="field">
+            <span>Project Link (GitHub Repo / Live Demo / Drive Link) <small class="muted">(optional)</small></span>
+            <input type="url" name="project_url" maxlength="400" placeholder="https://github.com/username/project">          </label>
 
           <label class="field">
             <span>Project Leader(s) &amp; Branch *</span>
@@ -659,17 +630,13 @@
 
         <div class="modal-actions">
           <button type="button" class="button button-light" onclick="closeExplorePopup()">Close</button>
-<<<<<<< HEAD
           <a id="projModalLink" href="#" target="_blank" rel="noopener noreferrer" class="view-proj-btn" style="padding: 9px 15px;">Open Project ↗</a>
-          <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
-        </div>
-=======
-                {% if session.get('user_id') %}
+          {% if session.get('user_id') %}
             <button type="button" class="button button-primary" onclick="switchExploreToJoin()">Join This Project →</button>
           {% else %}
             <a class="button button-primary" href="{{ url_for('login') }}">Log in to join →</a>
-          {% endif %}  </div>
->>>>>>> ce28465 (Account, edit option)
+          {% endif %}
+        </div>
       </div>
     </div>
 
@@ -763,7 +730,7 @@
       activeProjectId = btn.getAttribute("data-project-id") || "";
 
       var tags = card.querySelectorAll(".card-tags .pill");
-      var avail = card.querySelector(".card-tags .muted");
+      var avail = card.querySelector(".proj-availability");
       var title = card.querySelector(".proj-card-title");
       var desc = card.getAttribute("data-description") || "";
       var roles = card.getAttribute("data-roles") || "";
