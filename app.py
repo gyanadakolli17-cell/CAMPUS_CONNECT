@@ -1,7 +1,7 @@
 
 import os
 from datetime import datetime, timedelta, timezone
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify
 import sqlite3
 from pathlib import Path
 import psycopg
@@ -169,6 +169,18 @@ def create_tables():
         )
     """)
 
+    # Private chat messages between two students
+    conn.execute(f"""
+        CREATE TABLE IF NOT EXISTS Messages (
+            message_id {id_type},
+            sender_id {fk_id_type} NOT NULL,
+            recipient_id {fk_id_type} NOT NULL,
+            body TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            read_at TIMESTAMP
+        )
+    """)
+
     for table in ("Questions", "Projects", "Seniors", "Answers"):
         if DATABASE_URL:
             conn.execute(
@@ -214,167 +226,6 @@ def create_tables():
     conn.commit()
     conn.close()
 
-def insert_sample_projects():    
-
-    conn = get_db_connection()
-
-    projects = [
-        (
-            "VR Lab Simulator (Team xANDER)",
-            "design",
-            "visual-purple",
-            "AR/VR & AI/ML",
-            "AR/VR & AI/ML",
-            "Open for 1st/2nd Year",
-            "An immersive virtual reality laboratory simulator designed to improve accessibility, safety, and hands-on learning for engineering experiments without physical lab hazards.",
-            "Unity, C#, Blender, OpenXR, Python",
-            "Looking for 2 helpers in 3D asset modeling and UI/UX testing.",
-            "Leads: Mujawar Zaid, Deepthi Buchupalli & Samarth Pasalkar (AIML — 1st Prize, INNOVATEX 4.0)"
-        ),
-        (
-            "Authentix — Smart IoT Security & Verification System",
-            "social",
-            "visual-green",
-            "IOT / HARDWARE",
-            "IoT / Hardware & AI/ML",
-            "2 Spots Available",
-            "A hardware-software integrated authentication solution built to prevent unauthorized access and tampering in connected environments.",
-            "Python, Embedded C, Arduino/ESP32, MQTT, Machine Learning",
-            "Seeking juniors interested in sensor integration and backend dashboard development.",
-            "Leads: Milan, Ashutosh Sharma, Talha & Aryan R (CSE & AIML — IoT Track Winners, NMH Hacks)"
-        ),
-        (
-            "CyberShield — Interactive Phishing Defense Simulator",
-            "web",
-            "visual-orange",
-            "CYBERSECURITY & WEB",
-            "Cybersecurity & Web Dev",
-            "Open for 2nd Year",
-            "An interactive training platform that educates students and users on cyber hygiene through simulated phishing scenarios.",
-            "Python, React, Node.js, NLP, HTML/CSS",
-            "Looking for 1 Frontend Helper to build interactive scenario cards.",
-            "Leads: Richard U, M. Jeethendra Reddy, Shashank G & Y. Uday Kumar (CSE — InCSEption 2.0 Winners)"
-        ),
-        (
-            "CyberGuard-AI — Explainable Threat Detection System",
-            "ai",
-            "visual-blue",
-            "AI/ML & CLOUD",
-            "AI/ML & Cloud Security",
-            "Open for 2nd/3rd Year",
-            "Uses Graph Neural Networks (GNNs) to detect cyberattacks across IoT and cloud networks while providing human-readable explanations.",
-            "Python, PyTorch Geometric (GNNs), Docker, Cloud APIs, Explainable AI",
-            "Looking for 1 backend or React helper to build a live alert dashboard.",
-            "Lead: Sindhu C — CS Postgrad, BMSIT&M"
-        ),
-        (
-            "High-Speed Multilingual SMS & Threat Classifier",
-            "ai",
-            "visual-purple",
-            "AI/ML & NLP",
-            "AI/ML & NLP",
-            "2 Spots Available",
-            "A transformer-based classification pipeline designed to filter multilingual messages.",
-            "Python, Hugging Face Transformers, PyTorch, FastAPI, ONNX",
-            "Seeking juniors interested in dataset annotation and model optimization.",
-            "Lead: Manas Khanna — 4th Year AIML ('27), BMSIT&M"
-        )
-    ]
-
-    for project in projects:
-        if DATABASE_URL:
-            conn.execute(
-        """INSERT INTO Projects
-        (title, category, visual_class, visual_label,
-         tag_label, availability, description, tech_stack,
-         roles_needed, lead_info)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (title) DO NOTHING""",
-        project
-        )
-        else:
-            conn.execute(
-        """INSERT OR IGNORE INTO Projects
-        (title, category, visual_class, visual_label,
-         tag_label, availability, description, tech_stack,
-         roles_needed, lead_info)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        project
-        )
-    conn.commit()
-    conn.close()
-
-def insert_sample_seniors():
-    conn = get_db_connection()
-
-    seniors = [
-        (
-            "Neha Rao", "cse", "Computer Science", "4th Year",
-            "NR", "avatar-blue",
-            "I enjoy helping juniors with web development, hackathons and building portfolios.",
-            "software", "Web development,Hackathons",
-            "Open to questions", "Usually replies in a day"
-        ),
-        (
-            "Arjun Mehta", "ise", "Information Science", "4th Year",
-            "AM", "avatar-purple",
-            "I can help with machine learning, data basics and presenting technical work.",
-            "data", "Machine learning,Python",
-            "Open to questions", "Usually replies in a day"
-        ),
-        (
-            "Aisha Khan", "ece", "Electronics & Communication", "4th Year",
-            "AK", "avatar-teal",
-            "I can guide juniors with electronics coursework, internships and career paths.",
-            "career", "Internships,Career planning",
-            "Open to questions", "Usually replies in 2 days"
-        ),
-        (
-            "Rohan Shetty", "cse", "Computer Science", "3rd Year",
-            "RS", "avatar-orange",
-            "I enjoy UI design, product thinking and helping students build prototypes.",
-            "design", "UI / UX,Product design",
-            "Open to questions", "Usually replies in a day"
-        ),
-        (
-            "Kavya Nair", "me", "Mechanical Engineering", "4th Year",
-            "KN", "avatar-rose",
-            "I can help juniors explore student teams, design competitions and hands-on opportunities.",
-            "career", "Design teams,Opportunities",
-            "Open to questions", "Usually replies in 2 days"
-        ),
-        (
-            "Dev Patel", "eee", "Electrical & Electronics", "4th Year",
-            "DP", "avatar-green",
-            "I enjoy explaining embedded systems, beginner coding projects and getting started with your first build.",
-            "software", "Embedded systems,C programming",
-            "Open to questions", "Usually replies in a day"
-        )
-    ]
-
-    for senior in seniors:
-        if DATABASE_URL:
-            conn.execute(
-                """INSERT INTO Seniors
-                (full_name, department, department_name, year,
-                 initials, avatar_class, bio, topic, tags,
-                 availability, response_time)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (full_name) DO NOTHING""",
-                senior
-            )
-        else:
-            conn.execute(
-                """INSERT OR IGNORE INTO Seniors
-                (full_name, department, department_name, year,
-                 initials, avatar_class, bio, topic, tags,
-                 availability, response_time)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                senior
-            )
-    conn.commit()
-    conn.close()
-
 @app.route("/")
 def home():
     return render_template("index.html")
@@ -407,12 +258,24 @@ def ask_seniors():
         (q["question_id"],)
     ).fetchall()
 
+    # Real seniors (with an account) who are open to private chats
+    chat_seniors = execute_query(
+        conn,
+        """SELECT user_id, full_name, topic, response_time
+        FROM Seniors
+        WHERE user_id IS NOT NULL AND user_id != ? AND availability != ?
+        ORDER BY full_name""",
+        (session.get("user_id") or 0, "Not taking questions right now")
+    ).fetchall()
+
     conn.close()
 
     return render_template(
         "ask-seniors.html",
         questions=questions,
-        answers_by_question=answers_by_question
+        answers_by_question=answers_by_question,
+        chat_seniors=chat_seniors,
+        senior_topics=SENIOR_TOPICS
     )
 
 
@@ -428,19 +291,25 @@ def projects():
 
     return render_template("projects.html", projects=projects, domains=PROJECT_DOMAINS)
 
+# Project categories: (filter code, banner colour, banner text).
+# The order here is the order of the tags on the Share page; the first
+# category a project picks sets its banner colour.
 PROJECT_DOMAINS = {
-    "Web Development": ("web", "visual-orange", "WEB DEVELOPMENT"),
-    "Artificial Intelligence & Machine Learning": ("ai", "visual-blue", "AI / ML"),
-    "Data Science": ("ai", "visual-blue", "DATA SCIENCE"),
-    "Cybersecurity": ("ai", "visual-purple", "CYBERSECURITY"),
-    "IoT & Embedded Systems": ("social", "visual-green", "IOT / HARDWARE"),
-    "App Development": ("web", "visual-orange", "APP DEVELOPMENT"),
-    "Robotics": ("social", "visual-green", "ROBOTICS"),
-    "Electronics & Hardware": ("social", "visual-green", "ELECTRONICS"),
-    "Design & UI/UX": ("design", "visual-purple", "DESIGN / UI UX"),
-    "Social Impact": ("social", "visual-green", "SOCIAL IMPACT"),
-    "Research": ("ai", "visual-blue", "RESEARCH"),
+    "AR/VR": ("design", "visual-purple", "AR/VR"),
+    "AI/ML": ("ai", "visual-blue", "AI/ML"),
+    "IoT / Hardware": ("social", "visual-green", "IOT / HARDWARE"),
+    "Cybersecurity": ("web", "visual-orange", "CYBERSECURITY"),
+    "Web Development": ("web", "visual-orange", "WEB"),
+    "Cloud Security": ("ai", "visual-blue", "CLOUD"),
+    "NLP": ("ai", "visual-purple", "NLP"),
     "Other": ("design", "visual-purple", "OTHER")
+}
+
+# Category names used before the list above -> their new names
+OLD_CATEGORY_NAMES = {
+    "Artificial Intelligence & Machine Learning": "AI/ML",
+    "IoT & Embedded Systems": "IoT / Hardware",
+    "Electronics & Hardware": "IoT / Hardware",
 }
 
 PROJECT_AVAILABILITY = (
@@ -544,9 +413,7 @@ def read_project_form(form):
     roles_needed = roles or ("Open to collaborators" if recruiting else "No roles listed")
 
     lead = (lead_name or session.get("user_name", "Student")).replace("|", "/")
-    lead_info = f"{lead} | {department.replace('|', '/')}"
-    if year:
-        lead_info += f" | {year.replace('|', '/')}"
+    lead_info = lead
 
     return {
         "title": title,
@@ -563,16 +430,26 @@ def read_project_form(form):
     }, None
 
 
-@app.route("/add-project", methods=["POST"])
+@app.route("/add-project", methods=["GET", "POST"])
 def add_project():
 
     # Only logged-in students can add projects
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
+    # GET: show the empty "Add your project" page
+    if request.method == "GET":
+        return render_template(
+            "share_project.html", form_data={}, error=None, domains=PROJECT_DOMAINS
+        )
+
     values, error = read_project_form(request.form)
     if error:
-        return error, 400
+        # Show the page again with the error, keeping what the student typed
+        return render_template(
+            "share_project.html", form_data=request.form, error=error,
+            domains=PROJECT_DOMAINS
+        ), 400
 
     conn = get_db_connection()
 
@@ -595,12 +472,15 @@ def add_project():
 
     except (sqlite3.IntegrityError, psycopg.IntegrityError):
         conn.close()
-        return "A project with this title already exists. Please choose another title.", 400
+        return render_template(
+            "share_project.html", form_data=request.form,
+            error="A project with this title already exists. Please choose another title.",
+            domains=PROJECT_DOMAINS
+        ), 400
 
     conn.close()
 
     return redirect(url_for("projects"))
-
 
 @app.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
 def edit_project(project_id):
@@ -772,6 +652,7 @@ SENIOR_DEPARTMENTS = {
     "ece": "Electronics & Communication",
     "me": "Mechanical Engineering",
     "eee": "Electrical & Electronics",
+    "aiml": "AI & Machine Learning",
     "other": "Other"
 }
 
@@ -782,6 +663,7 @@ ACCOUNT_DEPARTMENTS = {
     "Electronics and Communication": "ece",
     "Electrical and Electronics": "eee",
     "Mechanical Engineering": "me",
+    "Artificial Intelligence and Machine Learning": "aiml",
     "Other": "other"
 }
 
@@ -791,7 +673,7 @@ SENIOR_TOPICS = {
     "design": "Design",
     "career": "Internships and Careers"
 }
-ACCOUNT_YEARS = ("1st Year", "2nd Year", "3rd Year", "4th Year")
+ACCOUNT_YEARS = ("1st Year", "2nd Year", "3rd Year", "4th Year", "Masters", "PhD")
 
 # Chosen by the senior when registering or editing their profile
 SENIOR_AVAILABILITY = ("Open to questions", "Not taking questions right now")
@@ -834,7 +716,11 @@ def senior_details_from_account(account):
     return {
         "full_name": full_name,
         "department": department,
-        "department_name": SENIOR_DEPARTMENTS[department],
+        # A typed-in department ("Other" on the register page) is shown as typed
+        "department_name": (
+            SENIOR_DEPARTMENTS[department] if department != "other"
+            else account["department"]
+        ),
         "year": account["year"],
         "initials": initials,
         "avatar_class": avatar_class
@@ -888,8 +774,16 @@ def render_seniors_page(
 
     # Shown in the register form: "Registering as <name> · <department> · <year>"
     account = None
+    my_profile = None
     if session.get("user_id"):
         account = get_account(conn, session["user_id"])
+
+        # The user's own senior profile, if they already made one
+        my_profile = execute_query(
+            conn,
+            "SELECT senior_id FROM Seniors WHERE user_id = ?",
+            (session["user_id"],)
+        ).fetchone()
 
     conn.close()
 
@@ -897,6 +791,7 @@ def render_seniors_page(
         "seniors.html",
         seniors=seniors,
         account=account,
+        my_profile=my_profile,
         registration_success=registration_success,
         registration_form_open=registration_form_open,
         registration_error=registration_error,
@@ -1110,8 +1005,8 @@ def account():
 
     if request.method == "POST":
         year = request.form.get("year", "").strip()
-
-        if year not in ACCOUNT_YEARS:
+        # A year typed in at registration ("Other") can be kept as it is
+        if year not in ACCOUNT_YEARS and year != user["year"]:
             error = "Please choose a valid year."
 
         else:
@@ -1202,10 +1097,20 @@ def register():
         # 1. Collect form data
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
-        department = request.form.get("department", "").strip()
-        year = request.form.get("year", "").strip()
+        department_choice = request.form.get("department", "").strip()
+        year_choice = request.form.get("year", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
+
+        # "Other" lets the student type their own department or year
+        department = (
+            request.form.get("department_other", "").strip()
+            if department_choice == "Other" else department_choice
+        )
+        year = (
+            request.form.get("year_other", "").strip()
+            if year_choice == "Other" else year_choice
+        )
 
         # 2. Check that all fields are filled
         if not all([full_name, email, department, year,
@@ -1213,6 +1118,21 @@ def register():
             return render_template(
                 "register.html",
                 error="Please fill in all fields."
+            )
+
+        # Only the listed choices (or "Other" with typed text) are accepted
+        if department_choice not in ACCOUNT_DEPARTMENTS or (
+            year_choice not in ACCOUNT_YEARS and year_choice != "Other"
+        ):
+            return render_template(
+                "register.html",
+                error="Please choose a valid department and year."
+            )
+
+        if len(department) > 100 or len(year) > 40:
+            return render_template(
+                "register.html",
+                error="Department or year is too long."
             )
 
         # 3. Check password length
@@ -1601,10 +1521,261 @@ def circular_detail(topic):
     if not data:
         return "Circular not found", 404
     return render_template("circular_detail.html", data=data)
-    
+
+# ===================== Private chat =====================
+
+MESSAGE_MAX_LENGTH = 1000
+SENIOR_CLOSED = "Not taking questions right now"
+
+
+@app.context_processor
+def chat_helpers():
+    """Lets templates show the unread count, e.g. {{ unread_message_count() }}.
+    It only queries the database on pages that actually call it."""
+    def unread_message_count():
+        user_id = session.get("user_id")
+        if not user_id:
+            return 0
+        conn = get_db_connection()
+        row = execute_query(
+            conn,
+            "SELECT COUNT(*) AS n FROM Messages WHERE recipient_id = ? AND read_at IS NULL",
+            (user_id,)
+        ).fetchone()
+        conn.close()
+        return row["n"]
+
+    return {"unread_message_count": unread_message_count}
+
+
+def chat_exists(conn, user_id, other_id):
+    """True if these two people have already messaged each other."""
+    return execute_query(
+        conn,
+        """SELECT 1 FROM Messages
+        WHERE (sender_id = ? AND recipient_id = ?)
+           OR (sender_id = ? AND recipient_id = ?)
+        LIMIT 1""",
+        (user_id, other_id, other_id, user_id)
+    ).fetchone() is not None
+
+
+def is_open_senior(conn, other_id):
+    """A new chat can only be started with a senior who is open to questions."""
+    return execute_query(
+        conn,
+        "SELECT 1 FROM Seniors WHERE user_id = ? AND availability != ?",
+        (other_id, SENIOR_CLOSED)
+    ).fetchone() is not None
+
+
+def get_conversations(conn, user_id):
+    """One entry per person this user has chatted with, newest first."""
+    rows = execute_query(
+        conn,
+        """SELECT message_id, sender_id, recipient_id, body, created_at, read_at
+        FROM Messages
+        WHERE sender_id = ? OR recipient_id = ?
+        ORDER BY message_id DESC""",
+        (user_id, user_id)
+    ).fetchall()
+
+    conversations = {}
+    for row in rows:
+        other_id = row["recipient_id"] if row["sender_id"] == user_id else row["sender_id"]
+        convo = conversations.setdefault(
+            other_id, {"other_id": other_id, "last": row, "unread": 0}
+        )
+        if row["recipient_id"] == user_id and row["read_at"] is None:
+            convo["unread"] += 1
+
+    for convo in conversations.values():
+        person = execute_query(
+            conn, "SELECT full_name FROM Users WHERE user_id = ?", (convo["other_id"],)
+        ).fetchone()
+        convo["name"] = person["full_name"] if person else "Student"
+
+    return list(conversations.values())
+
+
+@app.route("/messages")
+def messages_inbox():
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+    conversations = get_conversations(conn, user_id)
+
+    # Seniors you can start a new chat with
+    open_seniors = execute_query(
+        conn,
+        """SELECT user_id, full_name, initials, avatar_class, topic, response_time
+        FROM Seniors
+        WHERE user_id IS NOT NULL AND user_id != ? AND availability != ?
+        ORDER BY full_name""",
+        (user_id, SENIOR_CLOSED)
+    ).fetchall()
+    conn.close()
+
+    return render_template(
+        "messages.html",
+        conversations=conversations,
+        open_seniors=open_seniors,
+        other=None,
+        topics=SENIOR_TOPICS
+    )
+
+
+@app.route("/messages/<int:other_id>", methods=["GET", "POST"])
+def chat(other_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if other_id == user_id:
+        return redirect(url_for("messages_inbox"))
+
+    conn = get_db_connection()
+
+    other = execute_query(
+        conn, "SELECT user_id, full_name FROM Users WHERE user_id = ?", (other_id,)
+    ).fetchone()
+
+    # Allowed if you already chat with them, or they are a senior open to questions
+    if other is None or not (
+        chat_exists(conn, user_id, other_id) or is_open_senior(conn, other_id)
+    ):
+        conn.close()
+        return "You can't message this person.", 404
+
+    error = None
+
+    if request.method == "POST":
+        body = request.form.get("body", "").strip()
+
+        if not body:
+            error = "Type a message first."
+        elif len(body) > MESSAGE_MAX_LENGTH:
+            error = f"Messages can be at most {MESSAGE_MAX_LENGTH} characters."
+        else:
+            execute_query(
+                conn,
+                "INSERT INTO Messages (sender_id, recipient_id, body) VALUES (?, ?, ?)",
+                (user_id, other_id, body)
+            )
+            conn.commit()
+            conn.close()
+            return redirect(url_for("chat", other_id=other_id))
+
+    # Opening the chat marks their messages to you as read
+    execute_query(
+        conn,
+        """UPDATE Messages SET read_at = CURRENT_TIMESTAMP
+        WHERE sender_id = ? AND recipient_id = ? AND read_at IS NULL""",
+        (other_id, user_id)
+    )
+    conn.commit()
+
+    thread = execute_query(
+        conn,
+        """SELECT message_id, sender_id, body, created_at FROM Messages
+        WHERE (sender_id = ? AND recipient_id = ?)
+           OR (sender_id = ? AND recipient_id = ?)
+        ORDER BY message_id""",
+        (user_id, other_id, other_id, user_id)
+    ).fetchall()
+
+    senior = execute_query(
+        conn,
+        "SELECT topic, response_time, availability FROM Seniors WHERE user_id = ?",
+        (other_id,)
+    ).fetchone()
+
+    conversations = get_conversations(conn, user_id)
+    conn.close()
+
+    return render_template(
+        "messages.html",
+        conversations=conversations,
+        open_seniors=[],
+        other=other,
+        senior=senior,
+        thread=thread,
+        error=error,
+        draft=request.form.get("body", "") if error else "",
+        topics=SENIOR_TOPICS
+    ), (400 if error else 200)
+
+
+@app.route("/messages/<int:other_id>/new")
+def chat_new_messages(other_id):
+    """Messages newer than ?after=<id>, so an open chat can update itself."""
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify([]), 401
+
+    after = request.args.get("after", 0, type=int)
+    conn = get_db_connection()
+
+    rows = execute_query(
+        conn,
+        """SELECT message_id, sender_id, body, created_at FROM Messages
+        WHERE ((sender_id = ? AND recipient_id = ?)
+            OR (sender_id = ? AND recipient_id = ?))
+          AND message_id > ?
+        ORDER BY message_id""",
+        (user_id, other_id, other_id, user_id, after)
+    ).fetchall()
+
+    if rows:
+        execute_query(
+            conn,
+            """UPDATE Messages SET read_at = CURRENT_TIMESTAMP
+            WHERE sender_id = ? AND recipient_id = ? AND read_at IS NULL""",
+            (other_id, user_id)
+        )
+        conn.commit()
+
+    conn.close()
+
+    return jsonify([
+        {
+            "id": row["message_id"],
+            "mine": row["sender_id"] == user_id,
+            "body": row["body"],
+            "time": time_ago(row["created_at"])
+        }
+        for row in rows
+    ])
+   
 create_tables()
-insert_sample_projects()
-insert_sample_seniors()
+
+
+def rename_old_project_categories():
+    """Projects saved before the category list changed keep their old names
+    (e.g. "Artificial Intelligence & Machine Learning"). Rename them, so the
+    category chips on the Projects page find them. Safe to run every start."""
+    conn = get_db_connection()
+    for old_name, new_name in OLD_CATEGORY_NAMES.items():
+        execute_query(
+            conn,
+            "UPDATE Projects SET tag_label = REPLACE(tag_label, ?, ?)",
+            (old_name, new_name)
+        )
+    execute_query(
+        conn,
+        "UPDATE Projects SET visual_label = REPLACE(visual_label, ?, ?)",
+        ("AI / ML", "AI/ML")
+    )
+    conn.commit()
+    conn.close()
+
+
+rename_old_project_categories()
 
 if __name__ == "__main__":
     app.run(debug=True)

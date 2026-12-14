@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Share Your Project | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% include "_navbar.html" %}
+
+<main class="page-shell">
+  <div class="proj-modal-card edit-project-card">
+    <a class="modal-close-btn" href="{{ url_for('projects') }}" aria-label="Back to projects">×</a>
+    <p class="modal-eyebrow">SHARE YOUR WORK</p>
+    <h1 class="modal-title">Add your project</h1>
+    <p class="modal-desc">Tell the campus community what you're building. Your card will appear right alongside the other campus projects.</p>
+
+    {# Works for both the first load (a list) and a re-shown form after an error #}
+    {% set chosen = form_data.getlist('domain') if form_data.getlist is defined else form_data.get('domain', []) %}
+
+    <form class="join-modal-form" method="POST"
+          action="{{ url_for('add_project') }}">
+
+      <label class="field">
+        <span>Project title *</span>
+        <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required
+               value="{{ form_data.get('title', '') }}">
+      </label>
+
+      <fieldset class="field category-tags-section">
+        <legend>Project categories * <small class="muted">(pick up to 4)</small></legend>
+        <div class="category-tags">
+          {% for domain in domains %}
+            <label class="cat-tag">
+              <input type="checkbox" name="domain" value="{{ domain }}" {{ 'checked' if domain in chosen }}>
+              <span>{{ domain }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="form-feedback form-error category-error"></p>
+      </fieldset>
+
+      <label class="field other-category-field" style="display: none;">
+        <span>Your own category *</span>
+        <input type="text" name="other_category" maxlength="40" placeholder="Example: Agriculture Tech"
+               value="{{ form_data.get('other_category', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Project Link (GitHub Repo / Live Demo / Drive Link) <small class="muted">(optional)</small></span>
+        <input type="url" name="project_url" maxlength="400" placeholder="https://github.com/username/project"               value="{{ form_data.get('project_url', '') }}">
+      </label>
+
+      <label class="field">
+        <span>Project Leader(s) &amp; Branch *</span>
+        <input type="text" name="lead_info" maxlength="180" placeholder="Example: Leads: Student Name & Team (CSE — 1st Year)" required
+               value="{{ form_data.get('lead_info', '') }}">
+      </label>
+
+      <div class="share-grid-two">
+        <label class="field">
+          <span>Technologies used *</span>
+          <input type="text" name="tech_stack" maxlength="300" placeholder="Python, Flask, HTML, CSS" required
+                 value="{{ form_data.get('tech_stack', '') }}">
+        </label>
+
+        <label class="field">
+          <span>Who are you looking for? *</span>
+          <select name="availability" required>
+            {% for option in PROJECT_AVAILABILITY %}
+              <option value="{{ option }}" {{ 'selected' if form_data.get('availability') == option }}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Project description (Shown in Explore) *</span>
+        <textarea name="description" maxlength="1500" rows="3" placeholder="Describe what your project builds and solves..." required>{{ form_data.get('description', '') }}</textarea>
+      </label>
+
+      <label class="field">
+        <span>Roles Needed (Shown in Explore) *</span>
+        <input type="text" name="roles" maxlength="300" placeholder="Example: Looking for 2 helpers in Frontend & UI design" required
+               value="{{ form_data.get('roles', '') }}">
+      </label>
+
+      {% if error %}
+        <p class="form-feedback form-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <div class="modal-actions">
+        <a class="button button-light" href="{{ url_for('projects') }}">Cancel</a>
+        <button class="button button-primary" type="submit">Publish project</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

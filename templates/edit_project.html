@@ -26,29 +26,24 @@
     <form class="join-modal-form" method="POST"
           action="{{ url_for('edit_project', project_id=project_id) }}">
 
-      <div class="share-grid-two">
-        <label class="field">
-          <span>Project title *</span>
-          <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required
-                 value="{{ form_data.get('title', '') }}">
-        </label>
+      <label class="field">
+        <span>Project title *</span>
+        <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required
+               value="{{ form_data.get('title', '') }}">
+      </label>
 
-        <div class="field">
-          <span>Project categories *</span>
-          <details class="category-select">
-            <summary><span class="category-select-text">Select categories</span></summary>
-            <div class="category-options">
-              {% for domain in domains %}
-                <label>
-                  <input type="checkbox" name="domain" value="{{ domain }}" {{ 'checked' if domain in chosen }}>
-                  {{ domain }}
-                </label>
-              {% endfor %}
-            </div>
-          </details>
-          <p class="form-feedback form-error category-error"></p>
+      <fieldset class="field category-tags-section">
+        <legend>Project categories * <small class="muted">(pick up to 4)</small></legend>
+        <div class="category-tags">
+          {% for domain in domains %}
+            <label class="cat-tag">
+              <input type="checkbox" name="domain" value="{{ domain }}" {{ 'checked' if domain in chosen }}>
+              <span>{{ domain }}</span>
+            </label>
+          {% endfor %}
         </div>
-      </div>
+        <p class="form-feedback form-error category-error"></p>
+      </fieldset>
 
       <label class="field other-category-field" style="display: none;">
         <span>Your own category *</span>
@@ -72,20 +67,6 @@
           <span>Technologies used *</span>
           <input type="text" name="tech_stack" maxlength="300" placeholder="Python, Flask, HTML, CSS" required
                  value="{{ form_data.get('tech_stack', '') }}">
-        </label>
-
-        <label class="field">
-          <span>Department &amp; Year</span>
-          <input type="text" name="department" maxlength="100" placeholder="Example: CSE — 1st Year"
-                 value="{{ form_data.get('department', '') }}">
-        </label>
-      </div>
-
-      <div class="share-grid-two">
-        <label class="field">
-          <span>Your year of study</span>
-          <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year"
-                 value="{{ form_data.get('year', '') }}">
         </label>
 
         <label class="field">

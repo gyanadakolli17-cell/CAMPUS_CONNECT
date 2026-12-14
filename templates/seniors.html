@@ -31,7 +31,13 @@
             </p>
         </div>
 
-        {% if session.get('user_id') %}
+        {% if my_profile %}
+            {# Already has a profile: offer to edit it instead of making another #}
+            <a class="button button-primary"
+               href="{{ url_for('edit_senior', senior_id=my_profile.senior_id) }}">
+                Edit my senior profile <span>→</span>
+            </a>
+        {% elif session.get('user_id') %}
             <button type="button" class="button button-primary"
                     id="toggleSeniorRegistration"
                     aria-controls="seniorRegistrationPanel"
@@ -51,6 +57,7 @@
     </p>
     {% endif %}
 
+    {% if not my_profile %}
     <dialog class="senior-registration-card senior-registration-dialog"
             id="seniorRegistrationPanel"
             aria-labelledby="seniorRegistrationTitle"
@@ -147,6 +154,7 @@
             </div>
         </form>
     </dialog>
+    {% endif %}
 
     <!-- Search and Filters -->
     <section class="filter-panel senior-filters">
@@ -169,6 +177,8 @@
                 <option value="ece">Electronics</option>
                 <option value="me">Mechanical</option>
                 <option value="eee">Electrical</option>
+                <option value="aiml">AI &amp; Machine Learning</option>
+                <option value="other">Other</option>
             </select>
         </label>
 
@@ -245,13 +255,31 @@
                 </div>
 
                 {% if taking_questions %}
-                <a href="{{ url_for('ask_seniors') }}"
-                   class="button button-primary senior-action">
+                    {% if senior.user_id and senior.user_id == session.get('user_id') %}
+                    {# Your own card: you can't chat with yourself #}
+                    <span class="button senior-action is-disabled">This is your profile</span>
 
-                    Ask {{ senior.full_name.split()[0] }}
-                    <span>→</span>
+                    {% elif senior.user_id %}
+                    {# Real senior: "Ask" opens a private chat with them #}
+                    <a href="{{ url_for('chat', other_id=senior.user_id) }}"
+                       class="button button-primary senior-action">
 
-                </a>
+                        💬 Ask {{ senior.full_name.split()[0] }}
+                        <span>→</span>
+
+                    </a>
+
+                    {% else %}
+                    {# Sample profile with no account: ask on the public board instead #}
+                    <a href="{{ url_for('ask_seniors') }}"
+                       class="button button-primary senior-action"
+                       title="Sample profile. Your question goes to the public Ask Seniors board.">
+
+                        Ask {{ senior.full_name.split()[0] }}
+                        <span>→</span>
+
+                    </a>
+                    {% endif %}
                 {% else %}
                 <span class="button senior-action is-disabled"
                       title="This senior is not taking questions right now">

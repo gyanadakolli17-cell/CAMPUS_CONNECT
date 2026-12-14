@@ -45,6 +45,10 @@
       <label class="field">
         <span>Year of Study</span>
         <select name="year" required>
+          {% if user.year not in years %}
+            {# A year typed in at registration, kept as the current choice #}
+            <option value="{{ user.year }}" selected>{{ user.year }}</option>
+          {% endif %}
           {% for year in years %}
             <option value="{{ year }}" {{ 'selected' if user.year == year }}>{{ year }}</option>
           {% endfor %}

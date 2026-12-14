@@ -100,6 +100,40 @@
             </section>
             {% endif %}
 
+            <!-- ===== Private chats ===== -->
+            <section class="qa-chat-card" id="private-chats">
+                <h2>
+                    💬 Private chats
+                    {% if session.get('user_id') %}
+                        {% set unread = unread_message_count() %}
+                        {% if unread %}<span class="chat-badge" title="Unread messages">{{ unread }}</span>{% endif %}
+                    {% endif %}
+                </h2>
+                <p class="muted small">Ask a senior one-to-one. Only the two of you can see the chat.</p>
+
+                {% if session.get('user_id') %}
+                    <div class="qa-chat-seniors">
+                        {% for senior in chat_seniors[:5] %}
+                            {% set parts = senior.full_name.split() %}
+                            <a class="qa-chat-senior" href="{{ url_for('chat', other_id=senior.user_id) }}">
+                                <span class="chat-avatar">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else ''))|upper }}</span>
+                                <span>
+                                    <strong>{{ senior.full_name }}</strong>
+                                    <small>{{ senior_topics.get(senior.topic, senior.topic) }} · {{ senior.response_time }}</small>
+                                </span>
+                                <span class="qa-chat-go">Chat →</span>
+                            </a>
+                        {% else %}
+                            <p class="qa-note">No seniors are taking private chats right now.</p>
+                        {% endfor %}
+                    </div>
+
+                    <a class="button button-primary qa-full" href="{{ url_for('messages_inbox') }}">Open my chats</a>
+                {% else %}
+                    <a class="button button-primary qa-full" href="{{ url_for('login') }}">Log in to chat privately</a>
+                {% endif %}
+            </section>
+
             <section class="qa-tips">
                 <h3>Tips for a good question</h3>
                 <ul>

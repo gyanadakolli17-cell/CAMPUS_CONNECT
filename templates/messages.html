@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ other.full_name ~ ' | ' if other }}Private chats | Campus Connect</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+{% include "_navbar.html" %}
+
+{% macro initials(name) -%}
+    {%- set parts = (name or 'S').split() -%}
+    {{- (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else '')) | upper -}}
+{%- endmacro %}
+
+<main class="page-shell">
+
+    <section class="page-heading compact">
+        <p class="eyebrow"><a href="{{ url_for('ask_seniors') }}">← ASK SENIORS</a></p>
+        <h1>Private chats</h1>
+        <p class="page-subtitle">Talk one-to-one with a senior. Only the two of you can see a chat.</p>
+    </section>
+
+    <div class="chat-shell {{ 'has-chat' if other }}">
+
+        <!-- ===== Left: your chats ===== -->
+        <aside class="chat-list">
+            <div class="chat-list-head">
+                <h2>Your chats</h2>
+            </div>
+
+            <div class="chat-list-items">
+                {% for convo in conversations %}
+                    <a class="chat-item {{ 'is-active' if other and other.user_id == convo.other_id }}"
+                       href="{{ url_for('chat', other_id=convo.other_id) }}">
+                        <span class="chat-avatar">{{ initials(convo.name) }}</span>
+                        <span>
+                            <strong>{{ convo.name }}</strong>
+                            <small>{{ 'You: ' if convo.last.sender_id == session.get('user_id') }}{{ convo.last.body }}</small>
+                        </span>
+                        <span class="chat-item-side">
+                            {{ convo.last.created_at|time_ago }}
+                            {% if convo.unread %}<span class="chat-badge">{{ convo.unread }}</span>{% endif %}
+                        </span>
+                    </a>
+                {% else %}
+                    <p class="chat-empty-list">No chats yet. Pick a senior to start one.</p>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <!-- ===== Right: the open chat, or seniors to start one with ===== -->
+        <section class="chat-main">
+
+            {% if other %}
+                <header class="chat-head">
+                    <a class="chat-back" href="{{ url_for('messages_inbox') }}" aria-label="Back to chats">←</a>
+                    <span class="chat-avatar">{{ initials(other.full_name) }}</span>
+                    <div>
+                        <h3>{{ other.full_name }}</h3>
+                        {% if senior %}
+                            <p>Senior · {{ topics.get(senior.topic, senior.topic) }} · {{ senior.response_time }}</p>
+                        {% else %}
+                            <p>Student</p>
+                        {% endif %}
+                    </div>
+                </header>
+
+                <div class="chat-thread" id="chatThread"
+                     data-poll-url="{{ url_for('chat_new_messages', other_id=other.user_id) }}"
+                     data-last-id="{{ thread[-1].message_id if thread else 0 }}">
+                    <span class="chat-privacy">🔒 Only you and {{ other.full_name.split()[0] }} can see this chat</span>
+
+                    {% for message in thread %}
+                        {# Kept on one line: the bubble keeps the line breaks people type #}
+                        <div class="chat-bubble {{ 'is-mine' if message.sender_id == session.get('user_id') }}">{{ message.body }}<time>{{ message.created_at|time_ago }}</time></div>
+                    {% else %}
+                        <p class="muted small" id="chatEmpty" style="align-self:center">
+                            Say hi 👋 and ask your question.
+                        </p>
+                    {% endfor %}
+                    <span id="latest"></span>
+                </div>
+
+                {% if error %}
+                    <p class="chat-error" role="alert">{{ error }}</p>
+                {% endif %}
+
+                <form class="chat-form" method="POST" action="{{ url_for('chat', other_id=other.user_id) }}">
+                    <label class="sr-only" for="chatBody">Message</label>
+                    <textarea id="chatBody" name="body" maxlength="1000" required
+                              placeholder="Write a message...">{{ draft }}</textarea>
+                    <button class="button button-primary" type="submit">Send</button>
+                </form>
+
+            {% else %}
+                <div class="chat-start">
+                    <h2>Start a new chat</h2>
+                    <p class="muted small">These seniors are open to questions right now.</p>
+
+                    <div class="chat-senior-grid">
+                        {% for senior in open_seniors %}
+                            <a class="chat-senior" href="{{ url_for('chat', other_id=senior.user_id) }}">
+                                <span class="chat-avatar">{{ initials(senior.full_name) }}</span>
+                                <span>
+                                    <strong>{{ senior.full_name }}</strong>
+                                    <small>{{ topics.get(senior.topic, senior.topic) }} · {{ senior.response_time }}</small>
+                                </span>
+                            </a>
+                        {% else %}
+                            <p class="muted small">No seniors are taking private chats right now. Try asking on the
+                                <a class="qa-text-link" href="{{ url_for('ask_seniors') }}">Ask Seniors</a> page.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+    (function () {
+        var thread = document.getElementById("chatThread");
+        if (!thread) return;
+
+        var latest = document.getElementById("latest");
+        var lastId = parseInt(thread.dataset.lastId, 10) || 0;
+
+        function scrollDown() { thread.scrollTop = thread.scrollHeight; }
+        scrollDown();
+
+        // Enter sends, Shift+Enter makes a new line
+        var box = document.getElementById("chatBody");
+        box.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.shiftKey && box.value.trim()) {
+                e.preventDefault();
+                box.form.submit();
+            }
+        });
+        box.focus({ preventScroll: true });
+
+        // Check for new messages every 5 seconds while the tab is open
+        function checkForNew() {
+            if (document.hidden) return;
+            fetch(thread.dataset.pollUrl + "?after=" + lastId)
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (messages) {
+                    messages.forEach(function (m) {
+                        var empty = document.getElementById("chatEmpty");
+                        if (empty) empty.remove();
+
+                        var bubble = document.createElement("div");
+                        bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
+                        bubble.textContent = m.body;          // textContent: never runs HTML
+                        var time = document.createElement("time");
+                        time.textContent = m.time;
+                        bubble.appendChild(time);
+                        thread.insertBefore(bubble, latest);
+                        lastId = m.id;
+                    });
+                    if (messages.length) scrollDown();
+                })
+                .catch(function () {});
+        }
+        setInterval(checkForNew, 5000);
+    })();
+</script>
+
+</body>
+</html>

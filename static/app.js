@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Project forms: "Select categories" dropdown with tick boxes.
   const MAX_CATEGORIES = 4;
 
-  document.querySelectorAll(".category-select").forEach(picker => {
+  document.querySelectorAll(".category-select, .category-tags").forEach(picker => {
     const form = picker.closest("form");
     const text = picker.querySelector(".category-select-text");
     const boxes = [...picker.querySelectorAll("input[name='domain']")];
@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const chosen = boxes.filter(box => box.checked).map(box => box.value);
 
       // Show the chosen categories in the box
-      text.textContent = chosen.length ? chosen.join(", ") : "Select categories";
+      if (text) text.textContent = chosen.length ? chosen.join(", ") : "Select categories";
 
       // No more than 4: grey out the rest once 4 are ticked
       boxes.forEach(box => {
@@ -124,6 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
         picker.open = true;
         if (error) error.textContent = "Please select at least one category.";
+        picker.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     });
   });

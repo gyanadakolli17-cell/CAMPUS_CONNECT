@@ -409,16 +409,32 @@
       </div>
 
       {% if session.get('user_id') %}
-        <button class="button button-primary" type="button" onclick="openSharePopup()">+ Share your project</button>
-      {% else %}
+        <a class="button button-primary" href="{{ url_for('add_project') }}">+ Share your project</a>      {% else %}
         <a class="button button-primary" href="{{ url_for('login') }}">+ Log in to share</a>
       {% endif %}
     </section>    
+
+    <!-- ===== Search and category filter ===== -->
+    <section class="project-search" aria-label="Search projects">
+      <label class="sr-only" for="projectSearch">Search projects</label>
+      <input id="projectSearch" type="search"
+             placeholder="Search projects by name, technology, lead or description...">
+
+      <div class="qa-chips" role="group" aria-label="Filter by category">
+        <button type="button" class="qa-chip is-active" data-category="all">All categories</button>
+        {% for domain in domains if domain != "Other" %}
+          <button type="button" class="qa-chip" data-category="{{ domain }}">{{ domain }}</button>
+        {% endfor %}
+      </div>
+
+      <p class="qa-count muted small" id="projectResultCount"></p>
+    </section>
 
     <section class="card-grid three-col" id="projectGrid">
       {% for project in projects %}
       <article class="content-card project-card"
         data-category="{{ project.category }}"
+        data-tags="{{ project.tag_label }}"
         data-description="{{ project.description }}"
         data-roles="{{ project.roles_needed }}"
         data-project-url="{{ project.project_url or '' }}">
@@ -451,7 +467,7 @@
           </div>
 
           <div class="project-footer">
-            <span class="proj-card-leads">{{ project.lead_info }}</span>
+            <span class="proj-card-leads">{{ project.lead_info.split(' | ')[0] }}</span>
 
             <div class="project-btn-group">
               <button
@@ -505,106 +521,7 @@
       {% endfor %}
     </section>
 
-    <p class="empty-state hidden" id="emptyProjects">No projects in this category yet.</p>
-
-    <!-- 1. SHARE PROJECT POPUP MODAL ("+ Share your project") -->
-    {% if session.get('user_id') %}
-    <div id="projectShareModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addProjectHeading" onclick="if(event.target===this) closeSharePopup()">
-      <div class="proj-modal-card">
-        <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeSharePopup()">×</button>
-        <p class="modal-eyebrow">SHARE YOUR WORK</p>
-        <h3 id="addProjectHeading" class="modal-title">Add your project</h3>
-        <p class="modal-desc">Tell the campus community what you're building. Your card will appear right alongside the other campus projects.</p>
-
-        <form class="join-modal-form" method="POST" action="{{ url_for('add_project') }}">
-          <div class="share-grid-two">
-            <label class="field">
-              <span>Project title *</span>
-              <input type="text" name="title" maxlength="120" placeholder="Example: Smart Campus Navigator" required>
-            </label>
-
-            <div class="field">
-              <span>Project categories *</span>
-              <details class="category-select">
-                <summary><span class="category-select-text">Select categories</span></summary>
-                <div class="category-options">
-                  {% for domain in domains %}
-                    <label>
-                      <input type="checkbox" name="domain" value="{{ domain }}">
-                      {{ domain }}
-                    </label>
-                  {% endfor %}
-                </div>
-              </details>
-              <p class="form-feedback form-error category-error"></p>
-            </div>
-          </div>
-
-          <label class="field other-category-field" style="display: none;">
-            <span>Your own category *</span>
-            <input type="text" name="other_category" maxlength="40" placeholder="Example: Agriculture Tech">
-          </label>
-
-          <label class="field">
-            <span>Project Link (GitHub Repo / Live Demo / Drive Link) <small class="muted">(optional)</small></span>
-            <input type="url" name="project_url" maxlength="400" placeholder="https://github.com/username/project">          </label>
-
-          <label class="field">
-            <span>Project Leader(s) &amp; Branch *</span>
-            <input type="text" name="lead_info" maxlength="180" placeholder="Example: Leads: Student Name & Team (CSE — 1st Year)" required>
-          </label>
-
-          <div class="share-grid-two">
-            <label class="field">
-              <span>Technologies used *</span>
-              <input type="text" name="tech_stack" maxlength="300" placeholder="Python, Flask, HTML, CSS" required>
-            </label>
-
-            <label class="field">
-              <span>Department &amp; Year</span>
-              <input type="text" name="department" maxlength="100" placeholder="Example: CSE — 1st Year">
-            </label>
-          </div>
-
-          <div class="share-grid-two">
-            <label class="field">
-              <span>Your year of study</span>
-              <input type="text" name="year" maxlength="40" placeholder="Example: 1st Year">
-            </label>
-
-            <label class="field">
-              <span>Who are you looking for? *</span>
-              <select name="availability" required>
-                <option value="Open for 1st/2nd Year">Open for 1st/2nd Year</option>
-                <option value="Open for 1st Year">Open for 1st Year</option>
-                <option value="Open for 2nd Year">Open for 2nd Year</option>
-                <option value="Open for 2nd/3rd Year">Open for 2nd/3rd Year</option>
-                <option value="1 Spot Available">1 Spot Available</option>
-                <option value="2 Spots Available">2 Spots Available</option>
-                <option value="Open to All Years">Open to All Years</option>
-                <option value="Team Full / Showcase Only">Team Full / Showcase Only</option>
-              </select>
-            </label>
-          </div>
-
-          <label class="field">
-            <span>Project description (Shown in Explore) *</span>
-            <textarea name="description" maxlength="1500" rows="3" placeholder="Describe what your project builds and solves..." required></textarea>
-          </label>
-
-          <label class="field">
-            <span>Roles Needed (Shown in Explore) *</span>
-            <input type="text" name="roles" maxlength="300" placeholder="Example: Looking for 2 helpers in Frontend & UI design" required>
-          </label>
-
-          <div class="modal-actions">
-            <button type="button" class="button button-light" onclick="closeSharePopup()">Cancel</button>
-            <button class="button button-primary" type="submit">Publish project</button>
-          </div>
-        </form>
-      </div>
-    </div>
-    {% endif %}
+    <p class="empty-state hidden" id="emptyProjects">No projects match your search. Try another word or category.</p>
 
     <!-- 2. EXPLORE POPUP MODAL (Project Details + Project Link) -->
     <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeExplorePopup()">
@@ -701,8 +618,7 @@
         <p>Share your work and inspire someone else to start building.</p>
       </div>
       {% if session.get('user_id') %}
-        <button class="button button-light" type="button" onclick="openSharePopup()">+ Share your project <span>→</span></button>
-      {% else %}
+        <a class="button button-light" href="{{ url_for('add_project') }}">+ Share your project <span>→</span></a>      {% else %}
         <a class="button button-light" href="{{ url_for('login') }}">Join the community <span>→</span></a>
       {% endif %}
     </section>
@@ -712,16 +628,6 @@
 
   <script>
     var activeProjectId = "";
-
-    function openSharePopup() {
-      var modal = document.getElementById("projectShareModal");
-      if (modal) modal.classList.add("open");
-    }
-
-    function closeSharePopup() {
-      var modal = document.getElementById("projectShareModal");
-      if (modal) modal.classList.remove("open");
-    }
 
     function openExplorePopup(btn) {
       var card = btn.closest(".project-card");
@@ -855,12 +761,57 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        closeSharePopup();
         closeExplorePopup();
         closeJoinPopup();
       }
     });
   </script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    // Projects search: words in the search box + one category chip
+    (function () {
+      var search = document.getElementById("projectSearch");
+      if (!search) return;
+
+      var chips = document.querySelectorAll(".project-search .qa-chip");
+      var cards = document.querySelectorAll("#projectGrid .project-card");
+      var empty = document.getElementById("emptyProjects");
+      var count = document.getElementById("projectResultCount");
+      var category = "all";
+
+      function applyFilters() {
+        var words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        var shown = 0;
+
+        cards.forEach(function (card) {
+          var tags = (card.dataset.tags || "").split(",").map(function (t) { return t.trim(); });
+          var text = (card.textContent + " " + (card.dataset.description || "") + " " +
+                      (card.dataset.roles || "")).toLowerCase();
+
+          var matchesCategory = category === "all" || tags.indexOf(category) !== -1;
+          var matchesWords = words.every(function (w) { return text.indexOf(w) !== -1; });
+          var show = matchesCategory && matchesWords;
+
+          card.classList.toggle("hidden", !show);
+          if (show) shown++;
+        });
+
+        if (empty) empty.classList.toggle("hidden", shown !== 0 || cards.length === 0);
+        if (count) count.textContent = shown + (shown === 1 ? " project" : " projects") + " found";
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          chips.forEach(function (c) { c.classList.remove("is-active"); });
+          chip.classList.add("is-active");
+          category = chip.dataset.category;
+          applyFilters();
+        });
+      });
+
+      search.addEventListener("input", applyFilters);
+      applyFilters();
+    })();
+  </script>
 </body>
 </html>

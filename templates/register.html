@@ -159,8 +159,15 @@
                         <option>Electronics and Communication</option>
                         <option>Electrical and Electronics</option>
                         <option>Mechanical Engineering</option>
+                        <option>Artificial Intelligence and Machine Learning</option>
                         <option>Other</option>
                     </select>
+                </label>
+
+                <label class="field" id="departmentOtherField" style="display: none;">
+                    <span>Your department</span>
+                    <input type="text" name="department_other" maxlength="100"
+                           placeholder="e.g. Civil Engineering">
                 </label>
 
                 <label class="field">
@@ -171,7 +178,16 @@
                         <option>2nd Year</option>
                         <option>3rd Year</option>
                         <option>4th Year</option>
+                        <option>Masters</option>
+                        <option>PhD</option>
+                        <option>Other</option>
                     </select>
+                </label>
+
+                <label class="field" id="yearOtherField" style="display: none;">
+                    <span>Your year of study</span>
+                    <input type="text" name="year_other" maxlength="40"
+                           placeholder="e.g. Lateral entry, Diploma">
                 </label>
 
                 <label class="field">
@@ -214,6 +230,22 @@
     </footer>
 
     <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script>
+        // Show a text box when "Other" is chosen for department or year
+        [["department", "departmentOtherField"], ["year", "yearOtherField"]].forEach(function (ids) {
+            var select = document.getElementById(ids[0]);
+            var field = document.getElementById(ids[1]);
+            var input = field.querySelector("input");
 
+            function update() {
+                var isOther = select.value === "Other";
+                field.style.display = isOther ? "" : "none";
+                input.required = isOther;
+            }
+
+            select.addEventListener("change", update);
+            update();
+        });
+    </script>
 </body>
 </html>
