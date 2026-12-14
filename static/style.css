@@ -267,3 +267,26 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .password-toggle:hover {
     background: #eef2ff;
 }
+
+/* Ask Seniors: who asked / answered */
+.qa-author {
+    color: var(--ink);
+}
+
+.qa-answer-author {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.qa-answer-author strong {
+    color: var(--ink);
+}
+
+.senior-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #e0e7ff;
+    padding: 2px 8px;
+    border-radius: 999px;
+}

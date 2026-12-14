@@ -87,7 +87,7 @@
                     </label>
 
                     <button class="button button-primary qa-full" type="submit">Post question</button>
-                    <p class="qa-note">Your name isn't shown. Questions appear as "Asked by a student".</p>
+                    <p class="qa-note">Your name and year are shown with your question.</p>
                 </form>
             </section>
             {% else %}
@@ -202,7 +202,7 @@
                         {% endif %}
 
                         <div class="qa-meta">
-                            <span>Asked by a student</span>
+                            <span>Asked by <strong class="qa-author">{{ question.author_name or 'a student' }}</strong>{% if question.author_year %} · {{ question.author_year }}{% endif %}</span>
                             {% if question.created_at %}<span>· {{ question.created_at|time_ago }}</span>{% endif %}
                             {% if question.edited_at %}
                                 <span class="edited-tag" title="This question was changed after it was posted">
@@ -238,6 +238,12 @@
                                     <p>{{ answer.answer_text }}</p>
 
                                     <div class="qa-answer-meta">
+                                        <span class="qa-answer-author">
+                                            <strong>{{ answer.author_name or 'A student' }}</strong>{% if answer.author_year %} · {{ answer.author_year }}{% endif %}
+                                        </span>
+                                        {% if answer.author_senior_id %}
+                                            <span class="senior-badge">Senior</span>
+                                        {% endif %}
                                         {% if answer.created_at %}
                                             <span class="muted small">Answered {{ answer.created_at|time_ago }}</span>
                                         {% endif %}

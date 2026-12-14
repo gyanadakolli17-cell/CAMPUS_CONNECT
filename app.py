@@ -222,6 +222,16 @@ def create_tables():
         ]
         if "edited_at" not in answer_columns:
             conn.execute("ALTER TABLE Answers ADD COLUMN edited_at TIMESTAMP")
+
+    # When an answer was posted (older answers stay empty)
+    if DATABASE_URL:
+        conn.execute("ALTER TABLE Answers ADD COLUMN IF NOT EXISTS created_at TIMESTAMP")
+    else:
+        answer_columns = [
+            row["name"] for row in conn.execute("PRAGMA table_info(Answers)")
+        ]
+        if "created_at" not in answer_columns:
+            conn.execute("ALTER TABLE Answers ADD COLUMN created_at TIMESTAMP")
     
     conn.commit()
     conn.close()
@@ -245,18 +255,29 @@ def ask_seniors():
 
     conn = get_db_connection()
 
+    # Each question with the name and year of the student who asked it
     questions = conn.execute(
-        "SELECT * FROM Questions ORDER BY question_id DESC"
+        """SELECT q.*, u.full_name AS author_name, u.year AS author_year
+        FROM Questions q
+        LEFT JOIN Users u ON u.user_id = q.user_id
+        ORDER BY q.question_id DESC"""
     ).fetchall()
 
     answers_by_question = {}
 
     for q in questions:
+        # Each answer with who wrote it, and whether they are a senior
         answers_by_question[q["question_id"]] = execute_query(
-        conn,
-        "SELECT * FROM Answers WHERE question_id = ? ORDER BY answer_id ASC",
-        (q["question_id"],)
-    ).fetchall()
+            conn,
+            """SELECT a.*, u.full_name AS author_name, u.year AS author_year,
+                   s.senior_id AS author_senior_id
+            FROM Answers a
+            LEFT JOIN Users u ON u.user_id = a.user_id
+            LEFT JOIN Seniors s ON s.user_id = a.user_id
+            WHERE a.question_id = ?
+            ORDER BY a.answer_id ASC""",
+            (q["question_id"],)
+        ).fetchall()
 
     # Real seniors (with an account) who are open to private chats
     chat_seniors = execute_query(
@@ -1369,8 +1390,8 @@ def submit_answer(question_id):
         if question:
             execute_query(
                 conn,
-                """INSERT INTO Answers (question_id, answer_text, user_id)
-                VALUES (?, ?, ?)""",
+                """INSERT INTO Answers (question_id, answer_text, user_id, created_at)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)""",
                 (question_id, answer_text, session["user_id"])
             )
 
