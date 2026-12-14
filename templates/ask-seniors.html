@@ -16,8 +16,8 @@
 
 {% include "_navbar.html" %}
 
-{# Topics students can pick; "Placements" is kept for older questions #}
-{% set topics = ["Academics", "College life", "Career", "Projects", "Placements", "General"] %}
+{# Topics students can pick (placement questions go under "Career") #}
+{% set topics = ["Academics", "College life", "Career", "Projects", "General"] %}
 
 {# Counts for the header #}
 {% set counts = namespace(answered=0) %}
@@ -68,7 +68,7 @@
                     <label class="field">
                         <span>Topic</span>
                         <select name="category" required>
-                            {% for topic in topics if topic != "Placements" %}
+                            {% for topic in topics %}
                                 <option value="{{ topic }}">{{ topic }}</option>
                             {% endfor %}
                         </select>
