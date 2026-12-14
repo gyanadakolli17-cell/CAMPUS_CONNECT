@@ -223,6 +223,16 @@ def create_tables():
         if "edited_at" not in answer_columns:
             conn.execute("ALTER TABLE Answers ADD COLUMN edited_at TIMESTAMP")
 
+    # When a chat message was last edited (empty = never edited)
+    if DATABASE_URL:
+        conn.execute("ALTER TABLE Messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
+    else:
+        message_columns = [
+            row["name"] for row in conn.execute("PRAGMA table_info(Messages)")
+        ]
+        if "edited_at" not in message_columns:
+            conn.execute("ALTER TABLE Messages ADD COLUMN edited_at TIMESTAMP")
+
     # When an answer was posted (older answers stay empty)
     if DATABASE_URL:
         conn.execute("ALTER TABLE Answers ADD COLUMN IF NOT EXISTS created_at TIMESTAMP")
@@ -1782,7 +1792,7 @@ def chat(other_id):
 
     thread = execute_query(
         conn,
-        """SELECT message_id, sender_id, body, created_at FROM Messages
+        """SELECT message_id, sender_id, body, created_at, edited_at FROM Messages
         WHERE (sender_id = ? AND recipient_id = ?)
            OR (sender_id = ? AND recipient_id = ?)
         ORDER BY message_id""",
@@ -1809,6 +1819,79 @@ def chat(other_id):
         draft=request.form.get("body", "") if error else "",
         topics=SENIOR_TOPICS
     ), (400 if error else 200)
+
+
+@app.route("/messages/message/<int:message_id>/edit", methods=["POST"])
+def edit_message(message_id):
+    """Change the text of a message you sent."""
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    body = request.form.get("body", "").strip()
+
+    conn = get_db_connection()
+
+    # Only the person who sent the message can change it
+    message = execute_query(
+        conn,
+        "SELECT recipient_id, body FROM Messages WHERE message_id = ? AND sender_id = ?",
+        (message_id, user_id)
+    ).fetchone()
+
+    if message is None:
+        conn.close()
+        return "Message not found, or you are not allowed to edit it.", 404
+
+    if not body or len(body) > MESSAGE_MAX_LENGTH:
+        conn.close()
+        return f"A message must be between 1 and {MESSAGE_MAX_LENGTH} characters.", 400
+
+    # Saving without changing anything does not mark it as edited
+    if body != message["body"]:
+        execute_query(
+            conn,
+            """UPDATE Messages SET body = ?, edited_at = CURRENT_TIMESTAMP
+            WHERE message_id = ? AND sender_id = ?""",
+            (body, message_id, user_id)
+        )
+        conn.commit()
+
+    conn.close()
+    return redirect(url_for("chat", other_id=message["recipient_id"]))
+
+
+@app.route("/messages/message/<int:message_id>/delete", methods=["POST"])
+def delete_message(message_id):
+    """Delete a message you sent."""
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    # Only the person who sent the message can delete it
+    message = execute_query(
+        conn,
+        "SELECT recipient_id FROM Messages WHERE message_id = ? AND sender_id = ?",
+        (message_id, user_id)
+    ).fetchone()
+
+    if message is None:
+        conn.close()
+        return "Message not found, or you are not allowed to delete it.", 404
+
+    execute_query(
+        conn,
+        "DELETE FROM Messages WHERE message_id = ? AND sender_id = ?",
+        (message_id, user_id)
+    )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("chat", other_id=message["recipient_id"]))
 
 
 @app.route("/messages/<int:other_id>/new")

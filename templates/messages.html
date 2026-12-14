@@ -80,8 +80,28 @@
                     <span class="chat-privacy">🔒 Only you and {{ other.full_name.split()[0] }} can see this chat</span>
 
                     {% for message in thread %}
-                        {# Kept on one line: the bubble keeps the line breaks people type #}
-                        <div class="chat-bubble {{ 'is-mine' if message.sender_id == session.get('user_id') }}">{{ message.body }}<time>{{ message.created_at|time_ago }}</time></div>
+                        {% set mine = message.sender_id == session.get('user_id') %}
+                        <div class="chat-bubble {{ 'is-mine' if mine }}">
+                            {# Kept on one line: the text keeps the line breaks people type #}
+                            <span class="chat-text">{{ message.body }}</span>
+                            <time>{{ message.created_at|time_ago }}{% if message.edited_at %} · edited{% endif %}</time>
+
+                            {% if mine %}
+                                <div class="chat-msg-actions">
+                                    <details class="chat-msg-edit">
+                                        <summary>Edit</summary>
+                                        <form method="POST" action="{{ url_for('edit_message', message_id=message.message_id) }}">
+                                            <textarea name="body" maxlength="1000" required rows="2">{{ message.body }}</textarea>
+                                            <button type="submit">Save</button>
+                                        </form>
+                                    </details>
+                                    <form method="POST" action="{{ url_for('delete_message', message_id=message.message_id) }}"
+                                          onsubmit="return confirm('Delete this message?');">
+                                        <button type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
                     {% else %}
                         <p class="muted small" id="chatEmpty" style="align-self:center">
                             Say hi 👋 and ask your question.
@@ -161,7 +181,10 @@
 
                         var bubble = document.createElement("div");
                         bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
-                        bubble.textContent = m.body;          // textContent: never runs HTML
+                        var text = document.createElement("span");
+                        text.className = "chat-text";
+                        text.textContent = m.body;            // textContent: never runs HTML
+                        bubble.appendChild(text);
                         var time = document.createElement("time");
                         time.textContent = m.time;
                         bubble.appendChild(time);
