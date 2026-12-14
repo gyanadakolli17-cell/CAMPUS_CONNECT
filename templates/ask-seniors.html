@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,187 +16,245 @@
 
 {% include "_navbar.html" %}
 
+{# Topics students can pick; "Placements" is kept for older questions #}
+{% set topics = ["Academics", "College life", "Career", "Projects", "Placements", "General"] %}
+
+{# Counts for the header #}
+{% set counts = namespace(answered=0) %}
+{% for question in questions %}
+    {% if answers_by_question[question.question_id] %}{% set counts.answered = counts.answered + 1 %}{% endif %}
+{% endfor %}
+
 <main class="page-shell">
 
-    <section class="page-heading compact">
-        <p class="eyebrow">STUDENT-TO-STUDENT HELP</p>
-        <h1>Ask Seniors</h1>
-        <p class="page-subtitle">
-            Ask a question, read answers from seniors, or help another student.
-        </p>
+    <!-- ===== Header ===== -->
+    <section class="qa-hero">
+        <div>
+            <p class="eyebrow">STUDENT-TO-STUDENT HELP</p>
+            <h1>Ask Seniors</h1>
+            <p class="qa-hero-text">
+                Stuck on exams, projects or placements? Ask once, and seniors who've
+                been there will answer.
+            </p>
+        </div>
+
+        <div class="qa-stats">
+            <div class="qa-stat">
+                <strong>{{ questions|length }}</strong>
+                <span>Questions</span>
+            </div>
+            <div class="qa-stat">
+                <strong>{{ counts.answered }}</strong>
+                <span>Answered</span>
+            </div>
+            <div class="qa-stat qa-stat-open">
+                <strong>{{ questions|length - counts.answered }}</strong>
+                <span>Need an answer</span>
+            </div>
+        </div>
     </section>
 
-    <section class="simple-panel">
-        <h2>Ask your question</h2>
-        <p>Keep it clear so seniors can give you a useful answer.</p>
+    <div class="qa-layout">
 
-        <form id="questionForm" method="POST" action="{{ url_for('questions') }}">
+        <!-- ===== Left: ask box ===== -->
+        <aside class="qa-side">
 
-            <div class="simple-form-grid">
+            {% if session.get('user_id') %}
+            <section class="qa-ask-card">
+                <h2>Ask a question</h2>
+                <p class="muted small">Keep it clear, so seniors can give you a useful answer.</p>
 
-                <label class="field">
-                    <span>Your name</span>
-                    <input name="askedBy" placeholder="Your name (optional)">
+                <form id="questionForm" method="POST" action="{{ url_for('questions') }}">
+                    <label class="field">
+                        <span>Topic</span>
+                        <select name="category" required>
+                            {% for topic in topics if topic != "Placements" %}
+                                <option value="{{ topic }}">{{ topic }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Your question</span>
+                        <input name="title" placeholder="e.g. How should I prepare for semester exams?"
+                               required minlength="8" maxlength="200">
+                    </label>
+
+                    <label class="field">
+                        <span>Details</span>
+                        <textarea name="details" rows="4" placeholder="What have you tried? What exactly do you need help with?"
+                                  required minlength="10"></textarea>
+                    </label>
+
+                    <button class="button button-primary qa-full" type="submit">Post question</button>
+                    <p class="qa-note">Your name isn't shown. Questions appear as "Asked by a student".</p>
+                </form>
+            </section>
+            {% else %}
+            <section class="qa-ask-card qa-login-card">
+                <div class="qa-login-icon">?</div>
+                <h2>Have a question?</h2>
+                <p class="muted small">Log in to ask seniors and to answer other students.</p>
+                <a class="button button-primary qa-full" href="{{ url_for('login') }}">Log in to ask</a>
+                <a class="qa-text-link" href="{{ url_for('register') }}">New here? Create an account</a>
+            </section>
+            {% endif %}
+
+            <section class="qa-tips">
+                <h3>Tips for a good question</h3>
+                <ul>
+                    <li>Put the main question in the title.</li>
+                    <li>Add your branch or semester if it matters.</li>
+                    <li>Say what you've already tried.</li>
+                </ul>
+            </section>
+        </aside>
+
+        <!-- ===== Right: questions ===== -->
+        <section class="qa-main">
+
+            <div class="qa-toolbar">
+                <label class="field qa-search">
+                    <span class="sr-only">Search questions</span>
+                    <input id="questionSearch" type="search" placeholder="Search questions and answers...">
                 </label>
 
                 <label class="field">
-                    <span>Topic</span>
-                    <select name="category" required>
-                        <option value="Academics">Academics</option>
-                        <option value="College life">College life</option>
-                        <option value="Career">Career</option>
-                        <option value="Projects">Projects</option>
-                        <option value="General">General</option>
+                    <span class="sr-only">Filter answer status</span>
+                    <select id="questionStatus">
+                        <option value="all">All questions</option>
+                        <option value="open">Need an answer</option>
+                        <option value="answered">Answered</option>
                     </select>
                 </label>
 
-                <label class="field wide">
-                    <span>Question</span>
-                    <input name="title" placeholder="e.g. How should I prepare for semester exams?" required minlength="8">
-                </label>
-
-                <label class="field wide">
-                    <span>Add details</span>
-                    <textarea name="details" placeholder="Explain what you need help with…" required minlength="10"></textarea>
-                </label>
-
+                {# Hidden select used by the topic chips and app.js #}
+                <select id="questionCategory" class="sr-only" aria-hidden="true" tabindex="-1">
+                    <option value="all">All topics</option>
+                    {% for topic in topics %}<option value="{{ topic }}">{{ topic }}</option>{% endfor %}
+                </select>
             </div>
 
-            <button class="button button-primary" type="submit" style="margin-top:14px">
-                Post question
-            </button>
+            <div class="qa-chips" role="group" aria-label="Filter by topic">
+                <button type="button" class="qa-chip is-active" data-topic="all">All topics</button>
+                {% for topic in topics %}
+                    <button type="button" class="qa-chip" data-topic="{{ topic }}">{{ topic }}</button>
+                {% endfor %}
+            </div>
 
-            <div id="questionFeedback" class="inline-message" role="status"></div>
+            <p class="qa-count muted small" id="questionResultCount">Questions</p>
 
-        </form>
-    </section>
+            <div class="qa-list" id="questionList" aria-live="polite">
 
-    <div class="section-title-row results-heading">
-        <div>
-            <p class="eyebrow">COMMUNITY DISCUSSIONS</p>
-            <h2>Questions & answers</h2>
-        </div>
+                {% for question in questions %}
+                    {% set answers = answers_by_question[question.question_id] %}
+                    {% set parts = question.question_text.split('\n\nDetails:\n', 1) %}
 
-        <span class="muted small" id="questionResultCount">Questions</span>
-    </div>
+                    <article class="question-card qa-card"
+                             data-category="{{ question.category }}"
+                             data-status="{{ 'answered' if answers else 'open' }}">
 
-    <div class="content-toolbar">
-
-        <label class="field">
-            <span class="sr-only">Search questions</span>
-            <input id="questionSearch" type="search" placeholder="Search questions and answers...">
-        </label>
-
-        <label class="field">
-            <span class="sr-only">Filter topic</span>
-            <select id="questionCategory">
-                <option value="all">All topics</option>
-                <option value="Academics">Academics</option>
-                <option value="College life">College life</option>
-                <option value="Career">Career</option>
-                <option value="Projects">Projects</option>
-                <option value="General">General</option>
-                <option value="Placements">Placements</option>
-            </select>
-        </label>
-
-        <label class="field">
-            <span class="sr-only">Filter answer status</span>
-            <select id="questionStatus">
-                <option value="all">All questions</option>
-                <option value="open">Awaiting answer</option>
-                <option value="answered">Answered</option>
-            </select>
-        </label>
-
-    </div>
-
-    <section class="question-list simple-list" id="questionList" aria-live="polite">
-
-        {% for question in questions %}
-
-            {% set answers = answers_by_question[question.question_id] %}
-
-            <article class="question-card simple-question"
-                     data-category="{{ question.category }}"
-                     data-status="{{ 'answered' if answers else 'open' }}">
-
-                <div class="question-top">
-                    <span class="pill pill-blue">{{ question.category }}</span>
-
-                    <span class="status {{ 'status-answered' if answers else 'status-open' }}">
-                        {{ 'Answered' if answers else 'Awaiting answer' }}
-                    </span>
-                </div>
-
-                <h3>{{ question.question_text.split('\n\nDetails:\n')[0] }}</h3>
-
-                {% if '\n\nDetails:\n' in question.question_text %}
-                    <p class="question-details">
-                        {{ question.question_text.split('\n\nDetails:\n', 1)[1] }}
-                    </p>
-                {% endif %}
-
-                <div class="question-meta">
-                    <span>Asked by a student</span>
-                    {% if question.edited_at %}
-                        <span class="edited-tag" title="This question was changed after it was posted">
-                            ✎ Edited {{ question.edited_at|time_ago }}
-                        </span>
-                    {% endif %}
-                    <span>{{ answers|length }} {{ 'answer' if answers|length == 1 else 'answers' }}</span>
-                </div>
-                {% if session.get('user_id') and question.user_id == session.get('user_id') %}
-                    <div class="owner-actions">
-                        <span class="owner-label">Your question</span>
-                        <a href="{{ url_for('edit_question', question_id=question.question_id) }}">Edit</a>
-                        <form method="POST"
-                              action="{{ url_for('delete_question', question_id=question.question_id) }}"
-                              onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
-                            <input type="hidden" name="next" value="ask_seniors">
-                            <button class="danger" type="submit">Delete</button>
-                        </form>
-                    </div>
-                {% endif %}
-
-                <div class="answers-block">
-                    <h4>Answers from seniors</h4>
-
-                    {% for answer in answers %}
-                        <div class="answer-item">
-                            <p>{{ answer.answer_text }}</p>
+                        <div class="qa-card-top">
+                            <span class="pill pill-blue">{{ question.category }}</span>
+                            <span class="qa-status {{ 'is-answered' if answers else 'is-open' }}">
+                                {{ 'Answered' if answers else 'Needs an answer' }}
+                            </span>
                         </div>
-                    {% else %}
-                        <p class="question-details">No answers yet.</p>
-                    {% endfor %}
+
+                        <h3 class="qa-title">{{ parts[0] }}</h3>
+
+                        {% if parts|length > 1 %}
+                            <p class="qa-details">{{ parts[1] }}</p>
+                        {% endif %}
+
+                        <div class="qa-meta">
+                            <span>Asked by a student</span>
+                            {% if question.created_at %}<span>· {{ question.created_at|time_ago }}</span>{% endif %}
+                            {% if question.edited_at %}
+                                <span class="edited-tag" title="This question was changed after it was posted">
+                                    ✎ Edited {{ question.edited_at|time_ago }}
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        {% if session.get('user_id') and question.user_id == session.get('user_id') %}
+                            <div class="owner-actions">
+                                <span class="owner-label">Your question</span>
+                                <a href="{{ url_for('edit_question', question_id=question.question_id) }}">Edit</a>
+                                <form method="POST"
+                                      action="{{ url_for('delete_question', question_id=question.question_id) }}"
+                                      onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
+                                    <input type="hidden" name="next" value="ask_seniors">
+                                    <button class="danger" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        {% endif %}
+
+                        <details class="qa-answers">
+                            <summary>
+                                {% if answers %}
+                                    💬 {{ answers|length }} {{ 'answer' if answers|length == 1 else 'answers' }}
+                                {% else %}
+                                    ✍ Be the first to answer
+                                {% endif %}
+                            </summary>
+
+                            {% for answer in answers %}
+                                <div class="qa-answer">
+                                    <p>{{ answer.answer_text }}</p>
+
+                                    <div class="qa-answer-meta">
+                                        {% if answer.created_at %}
+                                            <span class="muted small">Answered {{ answer.created_at|time_ago }}</span>
+                                        {% endif %}
+                                        {% if answer.edited_at %}
+                                            <span class="edited-tag" title="This answer was changed after it was posted">
+                                                ✎ Edited {{ answer.edited_at|time_ago }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if session.get('user_id') and answer.user_id == session.get('user_id') %}
+                                        <details class="qa-answer-edit">
+                                            <summary>Edit your answer</summary>
+                                            <form method="POST"
+                                                  action="{{ url_for('edit_answer', answer_id=answer.answer_id) }}">
+                                                <textarea name="answer_text" rows="3" required minlength="5">{{ answer.answer_text }}</textarea>
+                                                <button class="button button-primary" type="submit">Save answer</button>
+                                            </form>
+                                        </details>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+
+                            {% if session.get('user_id') %}
+                                <form class="qa-answer-form" method="POST"
+                                      action="{{ url_for('submit_answer', question_id=question.question_id) }}">
+                                    <label class="field">
+                                        <span class="sr-only">Write an answer</span>
+                                        <textarea name="answer_text" rows="3"
+                                                  placeholder="Share what worked for you..."
+                                                  required minlength="5"></textarea>
+                                    </label>
+                                    <button class="button button-primary" type="submit">Post answer</button>
+                                </form>
+                            {% else %}
+                                <p class="qa-note">
+                                    <a class="qa-text-link" href="{{ url_for('login') }}">Log in</a> to answer this question.
+                                </p>
+                            {% endif %}
+                        </details>
+                    </article>
+
+                {% endfor %}
+
+                <div id="emptyQuestions" class="qa-empty {{ '' if not questions else 'hidden' }}">
+                    <strong>No questions found</strong>
+                    <span>Try another topic or search, or ask the first question.</span>
                 </div>
-                <form class="answer-form"
-                      method="POST"
-                      action="{{ url_for('submit_answer', question_id=question.question_id) }}">
-
-                    <label class="field">
-                        <span>Write an answer</span>
-                        <textarea
-                            name="answer_text"
-                            placeholder="Write a helpful answer..."
-                            required
-                            minlength="5"></textarea>
-                    </label>
-
-                    <button class="button button-primary" type="submit">
-                        Post answer
-                    </button>
-
-                </form>
-            </article>
-
-        {% else %}
-
-            <div class="empty-state">No questions yet. Be the first to ask something!</div>
-
-        {% endfor %}
-
-    </section>
+            </div>
+        </section>
+    </div>
 
 </main>
 
@@ -207,6 +264,19 @@
 </footer>
 
 <script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+    // Topic chips: pick a topic, then let app.js do the filtering
+    document.querySelectorAll(".qa-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            document.querySelectorAll(".qa-chip").forEach(function (c) { c.classList.remove("is-active"); });
+            chip.classList.add("is-active");
+
+            var select = document.getElementById("questionCategory");
+            select.value = chip.dataset.topic;
+            select.dispatchEvent(new Event("change"));
+        });
+    });
+</script>
 
 </body>
 </html>

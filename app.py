@@ -169,7 +169,7 @@ def create_tables():
         )
     """)
 
-    for table in ("Questions", "Projects", "Seniors"):
+    for table in ("Questions", "Projects", "Seniors", "Answers"):
         if DATABASE_URL:
             conn.execute(
                 f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS user_id BIGINT"
@@ -200,6 +200,16 @@ def create_tables():
         ]
         if "edited_at" not in question_columns:
             conn.execute("ALTER TABLE Questions ADD COLUMN edited_at TIMESTAMP")
+
+    # When an answer was last edited (empty = never edited)
+    if DATABASE_URL:
+        conn.execute("ALTER TABLE Answers ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
+    else:
+        answer_columns = [
+            row["name"] for row in conn.execute("PRAGMA table_info(Answers)")
+        ]
+        if "edited_at" not in answer_columns:
+            conn.execute("ALTER TABLE Answers ADD COLUMN edited_at TIMESTAMP")
     
     conn.commit()
     conn.close()
@@ -1359,15 +1369,55 @@ def submit_answer(question_id):
         if question:
             execute_query(
                 conn,
-                """INSERT INTO Answers (question_id, answer_text)
-                VALUES (?, ?)""",
-                (question_id, answer_text)
+                """INSERT INTO Answers (question_id, answer_text, user_id)
+                VALUES (?, ?, ?)""",
+                (question_id, answer_text, session["user_id"])
             )
 
             conn.commit()
 
         conn.close()
 
+    return redirect(url_for("ask_seniors"))
+
+
+@app.route("/answers/<int:answer_id>/edit", methods=["POST"])
+def edit_answer(answer_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    answer_text = request.form.get("answer_text", "").strip()
+
+    if len(answer_text) < 5:
+        return "Your answer must be at least 5 characters long.", 400
+
+    conn = get_db_connection()
+
+    # Only the person who wrote the answer can change it
+    answer = execute_query(
+        conn,
+        "SELECT answer_text FROM Answers WHERE answer_id = ? AND user_id = ?",
+        (answer_id, user_id)
+    ).fetchone()
+
+    if answer is None:
+        conn.close()
+        return "Answer not found, or you are not allowed to edit it.", 404
+
+    # Saving without changing anything does not mark it as edited
+    if answer_text != answer["answer_text"]:
+        execute_query(
+            conn,
+            """UPDATE Answers
+            SET answer_text = ?, edited_at = CURRENT_TIMESTAMP
+            WHERE answer_id = ? AND user_id = ?""",
+            (answer_text, answer_id, user_id)
+        )
+        conn.commit()
+
+    conn.close()
     return redirect(url_for("ask_seniors"))
 
 @app.route("/projects/<int:project_id>/delete", methods=["POST"])
