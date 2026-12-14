@@ -192,16 +192,22 @@
 
                 <label class="field">
                     <span>Create Password</span>
-                    <input type="password" id="password" name="password"
-                        placeholder="Create a password"
-                        minlength="8" required>
+                    <div class="password-box">
+                        <input type="password" id="password" name="password"
+                            placeholder="Create a password"
+                            minlength="8" required>
+                        <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+                    </div>
                 </label>
 
                 <label class="field">
                     <span>Confirm Password</span>
-                    <input type="password" id="confirmPassword" name="confirm_password"
-                        placeholder="Re-enter your password"
-                        minlength="8" required>
+                    <div class="password-box">
+                        <input type="password" id="confirmPassword" name="confirm_password"
+                            placeholder="Re-enter your password"
+                            minlength="8" required>
+                        <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+                    </div>
                 </label>
 
                 <button type="submit" class="button button-primary">

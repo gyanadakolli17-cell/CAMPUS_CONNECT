@@ -71,6 +71,56 @@
       </div>
     </form>
   </section>
+
+  <section class="project-interest" aria-labelledby="passwordHeading">
+    <div class="project-interest-heading">
+      <p class="eyebrow">SECURITY</p>
+      <h2 id="passwordHeading">Change password</h2>
+      <p class="muted">Enter your current password, then choose a new one (at least 8 characters).</p>
+    </div>
+
+    {% if password_changed %}
+      <p class="form-feedback form-success" role="status">Your password has been changed.</p>
+    {% endif %}
+
+    {% if password_error %}
+      <p class="form-feedback form-error" role="alert">{{ password_error }}</p>
+    {% endif %}
+
+    <form class="project-interest-form" method="POST" action="{{ url_for('change_password') }}">
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Current Password</span>
+        <div class="password-box">
+          <input type="password" id="currentPassword" name="current_password"
+                 autocomplete="current-password" required>
+          <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span>New Password</span>
+        <div class="password-box">
+          <input type="password" id="newPassword" name="new_password"
+                 autocomplete="new-password" minlength="8" required>
+          <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span>Confirm New Password</span>
+        <div class="password-box">
+          <input type="password" id="confirmNewPassword" name="confirm_password"
+                 autocomplete="new-password" minlength="8" required>
+          <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+        </div>
+      </label>
+
+      <div class="interest-actions">
+        <button class="button button-primary" type="submit">Change password</button>
+      </div>
+    </form>
+  </section>
 </main>
 
 <script src="{{ url_for('static', filename='app.js') }}"></script>

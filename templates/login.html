@@ -147,13 +147,16 @@
 
                 <label class="field">
                     <span>Password</span>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Enter your password"
-                        required
-                    >
+                    <div class="password-box">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+                        <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+                    </div>
                 </label>
 
                 <button type="submit" class="button button-primary">

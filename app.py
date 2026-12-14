@@ -1036,8 +1036,69 @@ def account():
         years=ACCOUNT_YEARS,
         has_senior_profile=senior is not None,
         error=error,
-        updated=request.args.get("updated") == "1"
+        updated=request.args.get("updated") == "1",
+        password_changed=request.args.get("password_changed") == "1",
+        password_error=PASSWORD_ERRORS.get(request.args.get("password_error"))
     ), (400 if error else 200)
+
+PASSWORD_ERRORS = {
+    "empty": "Please fill in all three password boxes.",
+    "wrong": "Your current password is incorrect.",
+    "short": "Your new password must be at least 8 characters.",
+    "mismatch": "The new passwords do not match.",
+    "same": "Your new password must be different from your current one."
+}
+
+@app.route("/account/password", methods=["POST"])
+def change_password():
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not current_password or not new_password or not confirm_password:
+        return redirect(url_for("account", password_error="empty"))
+
+    conn = get_db_connection()
+
+    user = execute_query(
+        conn,
+        "SELECT password_hash FROM Users WHERE user_id = ?",
+        (user_id,)
+    ).fetchone()
+
+    if user is None:
+        conn.close()
+        session.clear()
+        return redirect(url_for("login"))
+
+    error = None
+    if not check_password_hash(user["password_hash"], current_password):
+        error = "wrong"
+    elif len(new_password) < 8:
+        error = "short"
+    elif new_password != confirm_password:
+        error = "mismatch"
+    elif new_password == current_password:
+        error = "same"
+
+    if error:
+        conn.close()
+        return redirect(url_for("account", password_error=error))
+
+    execute_query(
+        conn,
+        "UPDATE Users SET password_hash = ? WHERE user_id = ?",
+        (generate_password_hash(new_password), user_id)
+    )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("account", password_changed="1"))
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
