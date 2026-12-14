@@ -598,13 +598,24 @@ def project_interest():
 
     project = execute_query(
         conn,
-        "SELECT project_id FROM Projects WHERE project_id = ?",
-    (project_id,)
+        "SELECT project_id, title, user_id FROM Projects WHERE project_id = ?",
+        (project_id,)
     ).fetchone()
 
     if project is None:
         conn.close()
         return "Selected project does not exist.", 404
+
+    # The interest goes to the project owner as a private chat message
+    owner_id = project["user_id"]
+
+    if owner_id is None:
+        conn.close()
+        return "This project has no owner account to message.", 400
+
+    if owner_id == user_id:
+        conn.close()
+        return "This is your own project.", 400
 
     # Take name and email from the student's account, not from the form
     user = execute_query(
@@ -629,22 +640,30 @@ def project_interest():
         (project_id, student_email)
     ).fetchone()
 
-    if already_joined:
-        conn.close()
-        return "You have already sent interest for this project.", 400
+    # Already sent: just open the chat with the owner again
+    if not already_joined:
+        execute_query(
+            conn,
+            """INSERT INTO ProjectInterests
+            (project_id, student_name, student_email, contribution)
+            VALUES (?, ?, ?, ?)""",
+            (project_id, student_name, student_email, contribution)
+        )
 
-    execute_query(
-        conn,
-        """INSERT INTO ProjectInterests
-        (project_id, student_name, student_email, contribution)
-        VALUES (?, ?, ?, ?)""",
-        (project_id, student_name, student_email, contribution)
-    )
+        execute_query(
+            conn,
+            "INSERT INTO Messages (sender_id, recipient_id, body) VALUES (?, ?, ?)",
+            (
+                user_id, owner_id,
+                f'Hi! I\'m interested in joining your project "{project["title"]}".\n\n{contribution}'
+            )
+        )
 
-    conn.commit()
+        conn.commit()
+
     conn.close()
 
-    return redirect(url_for("projects"))
+    return jsonify({"chat_url": url_for("chat", other_id=owner_id)})
 
 SENIOR_DEPARTMENTS = {
     "cse": "Computer Science",

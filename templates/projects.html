@@ -566,7 +566,7 @@
         <div id="joinFormContainer">
           <p class="modal-eyebrow">COLLABORATE</p>
           <h3 id="interestHeading" class="modal-title">Interested in a project?</h3>
-          <p class="modal-desc">Tell the project team how you'd like to contribute. Your interest will be saved.</p>
+          <p class="modal-desc">Tell the project owner how you'd like to contribute. It's sent to them as a private chat message.</p>
 
           <form class="join-modal-form" id="projectInterestForm" method="POST" action="{{ url_for('project_interest') }}" onsubmit="handleJoinSubmit(event)">
             <label class="field">
@@ -581,7 +581,7 @@
 
             <p class="muted small">
               Joining as <strong>{{ session.get('user_name') }}</strong>.
-              The project team will contact you at your account email.
+              You'll go to your private chat with the project owner to continue the conversation.
             </p>
 
             <label class="field">
@@ -598,16 +598,6 @@
           </form>
         </div>
 
-        <!-- Confirmation View (Shown immediately after clicking Send interest) -->
-        <div id="joinSuccessContainer" class="join-success-box">
-          <div class="success-check-circle">✓</div>
-          <h3 class="success-title">Interest Submitted!</h3>
-          <span id="submittedProjectBadge" class="success-project-tag"></span>
-          <p class="success-note">
-            Thank you for reaching out! Your collaboration request has been recorded, and the project team will reach out to you soon via email.
-          </p>
-          <button type="button" class="button button-primary" onclick="closeJoinPopup()">Done</button>
-        </div>
       </div>
     </div>
 
@@ -682,7 +672,6 @@
       activeProjectId = projectId || "";
 
       document.getElementById("joinFormContainer").style.display = "block";
-      document.getElementById("joinSuccessContainer").classList.remove("active");
 
       var feedback = document.getElementById("interestFeedback");
       feedback.textContent = "";
@@ -708,10 +697,6 @@
       event.preventDefault();
       var form = event.target;
       var submitBtn = document.getElementById("sendInterestBtn");
-      var select = document.getElementById("interestProject");
-      var chosenProjectName = select && select.selectedIndex > 0
-        ? select.options[select.selectedIndex].text
-        : "Campus Project";
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -723,10 +708,11 @@
         body: new FormData(form)
       })
       .then(function (response) {
-        // Only show success if the server actually saved it
+        // Sent: go to the private chat with the project owner
         if (response.ok) {
-          showJoinSuccess(chosenProjectName, form, submitBtn);
-          return;
+          return response.json().then(function (data) {
+            window.location.href = data.chat_url;
+          });
         }
         // Show the server's error message, e.g. "Please enter a valid email address."
         return response.text().then(function (message) {
@@ -742,17 +728,6 @@
       var feedback = document.getElementById("interestFeedback");
       feedback.textContent = message;
       feedback.classList.add("form-error");
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Send interest →";
-      }
-    }
-
-    function showJoinSuccess(projectName, form, submitBtn) {
-      document.getElementById("submittedProjectBadge").textContent = projectName;
-      document.getElementById("joinFormContainer").style.display = "none";
-      document.getElementById("joinSuccessContainer").classList.add("active");
-      form.reset();
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = "Send interest →";
