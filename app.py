@@ -1291,7 +1291,7 @@ def register():
 
     return render_template("register.html")
 
-@app.route("/questions", methods=["GET", "POST"])
+@app.route("/questions", methods=["POST"])
 def questions():
 
     if request.method == "POST":
@@ -1335,49 +1335,6 @@ def questions():
 
         return redirect(url_for("ask_seniors"))
 
-    conn = get_db_connection()
-
-    selected_category = request.args.get("category", "").strip()
-
-    allowed_categories = [
-    "General",
-    "Academics",
-    "Placements",
-    "College life",
-    "Career",
-    "Projects"
-]
-
-    if selected_category in allowed_categories:
-        questions = execute_query(
-           conn,
-            "SELECT * FROM Questions WHERE category = ? ORDER BY question_id DESC",
-            (selected_category,)
-        ).fetchall()
-    else:
-        selected_category = ""
-
-        questions = conn.execute(
-            "SELECT * FROM Questions ORDER BY question_id DESC"
-        ).fetchall()
-
-    answers_by_question = {}
-
-    for q in questions:
-        answers_by_question[q["question_id"]] = execute_query(
-            conn,
-            "SELECT * FROM Answers WHERE question_id = ? ORDER BY answer_id ASC",
-            (q["question_id"],)
-        ).fetchall()
-
-    conn.close()
-
-    return render_template(
-        "questions.html",
-        questions=questions,
-        answers_by_question=answers_by_question,
-        selected_category=selected_category
-    )
 
 
 @app.route("/answer/<int:question_id>", methods=["POST"])
@@ -1497,7 +1454,7 @@ def delete_question(question_id):
 
     # Send the user back to the page they deleted from
     next_page = request.form.get("next", "ask_seniors")
-    if next_page not in ("ask_seniors", "questions"):
+    if next_page not in ("ask_seniors",):
         next_page = "ask_seniors"
 
     return redirect(url_for(next_page))
@@ -1517,7 +1474,7 @@ def edit_question(question_id):
 
     # Which page to go back to afterwards
     next_page = request.values.get("next", "ask_seniors")
-    if next_page not in ("ask_seniors", "questions"):
+    if next_page not in ("ask_seniors",):
         next_page = "ask_seniors"
 
     conn = get_db_connection()
