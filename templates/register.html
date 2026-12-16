@@ -147,8 +147,10 @@
                 <label class="field">
                     <span>College Email</span>
                     <input type="email" id="email" name="email"
-                           placeholder="Enter your email address" required>
-                </label>
+                           placeholder="e.g. name@gmail.com"
+                           pattern="[^@\s]+@(?!gmail\.(?!com$))([A-Za-z0-9\-]+\.)+[A-Za-z]{2,}"
+                           title="Enter your full email address, like name@gmail.com"
+                           required>                </label>
 
                 <label class="field">
                     <span>Department</span>

@@ -22,8 +22,13 @@
     </div>
 
     {% if updated %}
-      <p class="form-feedback form-success" role="status">Your year has been updated.</p>
-    {% endif %}
+      <p class="form-feedback form-success" role="status">
+        {% if updated == 'both' %}Your department and year have been updated.
+        {% elif updated == 'department' %}Your department has been updated.
+        {% elif updated == 'year' %}Your year has been updated.
+        {% else %}Nothing was changed.{% endif %}
+        {% if has_senior_profile and updated in ['both', 'department', 'year'] %}Your senior profile is updated too.{% endif %}
+      </p>    {% endif %}
 
     <form class="project-interest-form" method="POST" action="{{ url_for('account') }}">
 
@@ -39,7 +44,18 @@
 
       <label class="field">
         <span>Department</span>
-        <input type="text" value="{{ user.department }}" disabled>
+        <select name="department" required
+                onchange="var box = document.getElementById('departmentOther'); box.hidden = this.value !== 'Other'; box.querySelector('input').required = !box.hidden;">
+          {% if user.department not in departments %}
+            <option value="{{ user.department }}" selected>{{ user.department }}</option>
+          {% endif %}
+          {% for department in departments %}
+            <option value="{{ department }}" {{ 'selected' if user.department == department }}>{{ department }}</option>
+          {% endfor %}
+        </select>
+        <span id="departmentOther" hidden>
+          <input type="text" name="department_other" maxlength="100" placeholder="Type your department">
+        </span>
       </label>
 
       <label class="field">
@@ -54,19 +70,12 @@
           {% endfor %}
         </select>
       </label>
-
-      {% if has_senior_profile %}
-        <p class="muted small" style="grid-column: 1 / -1;">
-          You have a senior profile. Changing your year updates it too.
-        </p>
-      {% endif %}
-
       {% if error %}
         <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
       {% endif %}
 
       <div class="interest-actions">
-        <button class="button button-primary" type="submit">Save year</button>
+        <button class="button button-primary" type="submit">Save changes</button>
         <a class="button button-light" href="{{ url_for('home') }}">Cancel</a>
       </div>
     </form>

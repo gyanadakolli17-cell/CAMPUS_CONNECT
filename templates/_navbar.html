@@ -21,6 +21,9 @@
            class="{{ 'active' if page in ['projects', 'edit_project', 'add_project'] }}">Projects</a>        <a href="{{ url_for('seniors') }}"
            class="{{ 'active' if page in ['seniors', 'edit_senior'] }}">Senior Directory</a>
         {% if session.get('user_id') %}
+            {% if is_admin() %}
+                <a href="{{ url_for('admin') }}" class="{{ 'active' if page == 'admin' }}">Admin</a>
+            {% endif %}
             <a href="{{ url_for('account') }}"
                class="{{ 'active' if page == 'account' }}"
                title="My account">Welcome, {{ session.get('user_name') }}</a>

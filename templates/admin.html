@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | Campus Connect</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .admin-stats { display: flex; flex-wrap: wrap; gap: 12px; }
+    .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .admin-row p { margin: 0; overflow-wrap: anywhere; }
+    .admin-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+    .admin-actions form { margin: 0; }
+    .admin-delete { background: #fee2e2; color: #b91c1c; padding: 8px 14px; }
+    .project-interest summary { cursor: pointer; font-weight: 700; font-size: 18px; }
+    .project-interest summary + * { margin-top: 14px; }
+  </style>
+</head>
+<body>
+
+{% include "_navbar.html" %}
+
+{% macro delete_button(kind, id) %}
+  <form method="POST" action="{{ url_for('admin_delete', kind=kind, item_id=id) }}"
+        onsubmit="return confirm('Delete this {{ kind }}? This cannot be undone.')">
+    <button class="button admin-delete" type="submit">Delete</button>
+  </form>
+{% endmacro %}
+
+<main class="page-shell">
+  <section class="page-heading">
+    <p class="eyebrow">ADMIN</p>
+    <h1>Dashboard</h1>
+    <p class="page-subtitle">Post notices and remove unsuitable posts.</p>
+  </section>
+
+  <div class="admin-stats">
+    {% for name, number in stats %}
+      <div class="qa-stat"><strong>{{ number }}</strong><span>{{ name }}</span></div>
+    {% endfor %}
+  </div>
+
+  <section class="project-interest">
+    <h2>{{ 'Edit announcement' if editing else 'Add an announcement' }}</h2>
+    <p class="muted">It appears as a card under Campus Resources &amp; Announcements on the Information page.</p>
+
+    <form class="project-interest-form" method="POST" action="{{ url_for('save_notice') }}">
+      <input type="hidden" name="notice_id" value="{{ editing.notice_id if editing else 0 }}">
+
+      <label class="field">
+        <span>Label</span>
+        <select name="category" required>
+          {% for type in NOTICE_TYPES %}
+            <option value="{{ type }}" {{ 'selected' if editing and editing.category == type }}>{{ type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Title</span>
+        <input type="text" name="title" maxlength="120" required
+               placeholder="e.g. Campus Events, Workshops &amp; Fests"
+               value="{{ editing.title if editing else '' }}">
+      </label>
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Short description (shown on the card)</span>
+        <textarea name="body" rows="2" maxlength="300" required
+                  placeholder="What is it about? One or two sentences.">{{ editing.body if editing else '' }}</textarea>
+      </label>
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Full details (shown after clicking Explore)</span>
+        <textarea name="summary" rows="3" maxlength="500" required
+                  placeholder="Who is it for, when and where is it, and what should students do?">{{ (editing.summary or '') if editing else '' }}</textarea>
+      </label>
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Key points (one on each line)</span>
+        <textarea name="points" rows="4" maxlength="1000" required
+                  placeholder="Teams of 2 to 4 members&#10;Open to all branches&#10;Register before the last date">{{ (editing.points or '') if editing else '' }}</textarea>
+      </label>
+
+      <label class="field" style="grid-column: 1 / -1;">
+        <span>Official portal link (optional)</span>
+        <input type="url" name="link" placeholder="https://..." value="{{ (editing.link or '') if editing else '' }}">
+      </label>
+
+      {% if error %}
+        <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">Please fill in all the details. A link must start with http:// or https://</p>
+      {% endif %}
+
+      <div class="interest-actions">
+        <button class="button button-primary" type="submit">{{ 'Save changes' if editing else 'Post announcement' }}</button>
+        {% if editing %}<a class="button button-light" href="{{ url_for('admin') }}">Cancel</a>{% endif %}
+      </div>
+    </form>
+
+    {% for notice in get_notices() %}
+      <div class="admin-row">
+        <p><strong>{{ notice.title }}</strong><br><span class="muted">{{ notice.created_at|time_ago }}</span></p>
+        <div class="admin-actions">
+          <a class="button button-light" href="{{ url_for('admin', edit=notice.notice_id) }}">Edit</a>
+          {{ delete_button('notice', notice.notice_id) }}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+
+  {% for kind, heading, items in posts %}
+    <details class="project-interest">
+      <summary>{{ heading }} ({{ items|length }})</summary>
+      {% for item in items %}
+        <div class="admin-row">
+          <p>{{ item.text|replace('Details:', '')|truncate(160) }}<br><span class="muted">By {{ item.author or 'Unknown' }}</span></p>
+          <div class="admin-actions">{{ delete_button(kind, item.id) }}</div>
+        </div>
+      {% else %}
+        <p class="muted">Nothing here yet.</p>
+      {% endfor %}
+    </details>
+  {% endfor %}
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
