@@ -362,3 +362,63 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
     color: var(--blue);
     opacity: 1;
 }
+
+/* Files in private chats */
+.chat-attach {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    position: relative;
+    border: 1px solid #dfe4ed;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.chat-attach:hover,
+.chat-attach:focus-within {
+    border-color: var(--blue);
+}
+
+.chat-picked {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 20px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.chat-picked[hidden] {
+    display: none;
+}
+
+.chat-picked button {
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.chat-file {
+    display: block;
+    font-weight: 700;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+.chat-file img {
+    display: block;
+    width: 240px;
+    height: 180px;
+    max-width: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+    background: #fff;
+}

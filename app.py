@@ -2,12 +2,14 @@
 import os
 import re
 from datetime import datetime, timedelta, timezone
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from io import BytesIO
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_file
 import sqlite3
 from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
@@ -179,6 +181,19 @@ def create_tables():
             body TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             read_at TIMESTAMP
+        )
+    """)
+
+    # Files sent in private chats (at most one per message).
+    # Deleting the message deletes its file too.
+    conn.execute(f"""
+        CREATE TABLE IF NOT EXISTS ChatFiles (
+            message_id {fk_id_type} PRIMARY KEY,
+            file_name TEXT NOT NULL,
+            file_data {"BYTEA" if DATABASE_URL else "BLOB"} NOT NULL,
+            FOREIGN KEY (message_id)
+                REFERENCES Messages(message_id)
+                ON DELETE CASCADE
         )
     """)
 
@@ -1640,6 +1655,83 @@ def circular_detail(topic):
 MESSAGE_MAX_LENGTH = 1000
 SENIOR_CLOSED = "Not taking questions right now"
 
+# ----- Files in private chats -----
+MAX_FILE_MB = 5
+app.config["MAX_CONTENT_LENGTH"] = (MAX_FILE_MB + 1) * 1024 * 1024
+
+# Images are shown inside the chat
+IMAGE_TYPES = {
+    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".gif": "image/gif", ".webp": "image/webp"
+}
+# Everything else is only offered as a download
+DOCUMENT_TYPES = {
+    ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".csv", ".txt",
+    ".zip", ".py", ".ipynb", ".java", ".c", ".cpp"
+}
+ALLOWED_FILES = sorted(set(IMAGE_TYPES) | DOCUMENT_TYPES)
+
+
+def is_image(file_name):
+    return Path(file_name).suffix.lower() in IMAGE_TYPES
+
+
+def read_chat_file(upload):
+    """Checks an uploaded file. Returns (file_name, data, error)."""
+    if not upload or not upload.filename:
+        return None, None, None
+
+    extension = Path(upload.filename).suffix.lower()
+    if extension not in ALLOWED_FILES:
+        return None, None, "You can send images, documents, code files and ZIPs, but not this type of file."
+
+    data = upload.read()
+    if not data:
+        return None, None, "This file is empty."
+    if len(data) > MAX_FILE_MB * 1024 * 1024:
+        return None, None, f"Files can be at most {MAX_FILE_MB} MB."
+
+    # Keep only safe characters in the name
+    name = secure_filename(Path(upload.filename).stem)[:80] or "file"
+    return name + extension, data, None
+
+
+@app.errorhandler(413)
+def file_too_big(error):
+    return f"This file is too big. Files can be at most {MAX_FILE_MB} MB. Go back and pick a smaller one.", 413
+
+
+@app.route("/messages/file/<int:message_id>")
+def chat_file(message_id):
+    """Opens a file from a chat. Only the two people in the chat can get it."""
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+    file = execute_query(
+        conn,
+        """SELECT file_name, file_data
+        FROM ChatFiles JOIN Messages USING (message_id)
+        WHERE message_id = ? AND (sender_id = ? OR recipient_id = ?)""",
+        (message_id, user_id, user_id)
+    ).fetchone()
+    conn.close()
+
+    if file is None:
+        return "File not found.", 404
+
+    name = file["file_name"]
+    response = send_file(
+        BytesIO(file["file_data"]),
+        mimetype=IMAGE_TYPES.get(Path(name).suffix, "application/octet-stream"),
+        as_attachment=not is_image(name),
+        download_name=name
+    )
+    # The browser must not guess another type for the file
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 
 @app.context_processor
 def chat_helpers():
@@ -1658,7 +1750,12 @@ def chat_helpers():
         conn.close()
         return row["n"]
 
-    return {"unread_message_count": unread_message_count}
+    return {
+        "unread_message_count": unread_message_count,
+        "is_image": is_image,
+        "ALLOWED_FILES": ALLOWED_FILES,
+        "MAX_FILE_MB": MAX_FILE_MB
+    }
 
 
 def chat_exists(conn, user_id, other_id):
@@ -1768,17 +1865,27 @@ def chat(other_id):
 
     if request.method == "POST":
         body = request.form.get("body", "").strip()
+        file_name, file_data, error = read_chat_file(request.files.get("file"))
 
-        if not body:
-            error = "Type a message first."
+        if error:
+            pass
+        elif not body and not file_name:
+            error = "Type a message or attach a file first."
         elif len(body) > MESSAGE_MAX_LENGTH:
             error = f"Messages can be at most {MESSAGE_MAX_LENGTH} characters."
         else:
-            execute_query(
+            message = execute_query(
                 conn,
-                "INSERT INTO Messages (sender_id, recipient_id, body) VALUES (?, ?, ?)",
+                """INSERT INTO Messages (sender_id, recipient_id, body)
+                VALUES (?, ?, ?) RETURNING message_id""",
                 (user_id, other_id, body)
-            )
+            ).fetchone()
+            if file_name:
+                execute_query(
+                    conn,
+                    "INSERT INTO ChatFiles (message_id, file_name, file_data) VALUES (?, ?, ?)",
+                    (message["message_id"], file_name, file_data)
+                )
             conn.commit()
             conn.close()
             return redirect(url_for("chat", other_id=other_id))
@@ -1794,7 +1901,8 @@ def chat(other_id):
 
     thread = execute_query(
         conn,
-        """SELECT message_id, sender_id, body, created_at, edited_at FROM Messages
+        """SELECT message_id, sender_id, body, created_at, edited_at, file_name
+        FROM Messages LEFT JOIN ChatFiles USING (message_id)
         WHERE (sender_id = ? AND recipient_id = ?)
            OR (sender_id = ? AND recipient_id = ?)
         ORDER BY message_id""",
@@ -1909,7 +2017,8 @@ def chat_new_messages(other_id):
 
     rows = execute_query(
         conn,
-        """SELECT message_id, sender_id, body, created_at FROM Messages
+        """SELECT message_id, sender_id, body, created_at, file_name
+        FROM Messages LEFT JOIN ChatFiles USING (message_id)
         WHERE ((sender_id = ? AND recipient_id = ?)
             OR (sender_id = ? AND recipient_id = ?))
           AND message_id > ?
@@ -1933,7 +2042,10 @@ def chat_new_messages(other_id):
             "id": row["message_id"],
             "mine": row["sender_id"] == user_id,
             "body": row["body"],
-            "time": time_ago(row["created_at"])
+            "time": time_ago(row["created_at"]),
+            "file_name": row["file_name"],
+            "file_url": url_for("chat_file", message_id=row["message_id"]),
+            "is_image": bool(row["file_name"]) and is_image(row["file_name"])
         }
         for row in rows
     ])

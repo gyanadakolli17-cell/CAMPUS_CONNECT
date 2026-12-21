@@ -44,7 +44,7 @@
                         <span class="chat-avatar">{{ initials(convo.name) }}</span>
                         <span>
                             <strong>{{ convo.name }}</strong>
-                            <small>{{ 'You: ' if convo.last.sender_id == session.get('user_id') }}{{ convo.last.body }}</small>
+                            <small>{{ 'You: ' if convo.last.sender_id == session.get('user_id') }}{{ convo.last.body or '📎 File' }}</small>
                         </span>
                         <span class="chat-item-side">
                             {{ convo.last.created_at|time_ago }}
@@ -83,11 +83,22 @@
                         {% set mine = message.sender_id == session.get('user_id') %}
                         <div class="chat-bubble {{ 'is-mine' if mine }}">
                             {# Kept on one line: the text keeps the line breaks people type #}
-                            <span class="chat-text">{{ message.body }}</span>
+                            {% if message.file_name %}
+                                {% set file_url = url_for('chat_file', message_id=message.message_id) %}
+                                <a class="chat-file" href="{{ file_url }}" target="_blank" rel="noopener">
+                                    {%- if is_image(message.file_name) -%}
+                                        <img src="{{ file_url }}" alt="{{ message.file_name }}">
+                                    {%- else -%}
+                                        📎 {{ message.file_name }}
+                                    {%- endif -%}
+                                </a>
+                            {% endif %}
+                            {% if message.body %}<span class="chat-text">{{ message.body }}</span>{% endif %}
                             <time>{{ message.created_at|time_ago }}{% if message.edited_at %} · edited{% endif %}</time>
 
                             {% if mine %}
                                 <div class="chat-msg-actions">
+                                    {% if message.body %}
                                     <details class="chat-msg-edit">
                                         <summary>Edit</summary>
                                         <form method="POST" action="{{ url_for('edit_message', message_id=message.message_id) }}">
@@ -95,6 +106,7 @@
                                             <button type="submit">Save</button>
                                         </form>
                                     </details>
+                                    {% endif %}
                                     <form method="POST" action="{{ url_for('delete_message', message_id=message.message_id) }}"
                                           onsubmit="return confirm('Delete this message?');">
                                         <button type="submit">Delete</button>
@@ -114,7 +126,18 @@
                     <p class="chat-error" role="alert">{{ error }}</p>
                 {% endif %}
 
-                <form class="chat-form" method="POST" action="{{ url_for('chat', other_id=other.user_id) }}">
+                <p class="chat-picked" id="chatPicked" hidden>
+                    <span id="chatPickedName"></span>
+                    <button type="button" id="chatPickedRemove">Remove</button>
+                </p>
+
+                <form class="chat-form" method="POST" enctype="multipart/form-data"
+                      action="{{ url_for('chat', other_id=other.user_id) }}">
+                    <label class="chat-attach" title="Attach an image or a file (up to {{ MAX_FILE_MB }} MB)">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <input class="sr-only" type="file" id="chatFile" name="file" aria-label="Attach a file"
+                               accept="{{ ALLOWED_FILES|join(',') }}" data-max-mb="{{ MAX_FILE_MB }}">
+                    </label>
                     <label class="sr-only" for="chatBody">Message</label>
                     <textarea id="chatBody" name="body" maxlength="1000" required
                               placeholder="Write a message...">{{ draft }}</textarea>
@@ -161,13 +184,48 @@
 
         // Enter sends, Shift+Enter makes a new line
         var box = document.getElementById("chatBody");
+        var fileInput = document.getElementById("chatFile");
         box.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" && !e.shiftKey && box.value.trim()) {
+            if (e.key === "Enter" && !e.shiftKey && (box.value.trim() || fileInput.files.length)) {
                 e.preventDefault();
-                box.form.submit();
+                box.form.requestSubmit();
             }
         });
         box.focus({ preventScroll: true });
+
+        // Show the picked file above the message box
+        var picked = document.getElementById("chatPicked");
+        var pickedName = document.getElementById("chatPickedName");
+        var maxMb = Number(fileInput.dataset.maxMb);
+
+        function showPicked() {
+            var file = fileInput.files[0];
+            var tooBig = file && file.size > maxMb * 1024 * 1024;
+            if (tooBig) fileInput.value = "";
+            picked.hidden = !file;
+            pickedName.textContent = tooBig
+                ? "⚠️ " + file.name + " is too big. Files can be at most " + maxMb + " MB."
+                : file ? "📎 " + file.name : "";
+            box.required = !fileInput.files.length;   // a file can be sent without text
+        }
+        fileInput.addEventListener("change", function () { showPicked(); box.focus(); });
+        document.getElementById("chatPickedRemove").addEventListener("click", function () {
+            fileInput.value = "";
+            showPicked();
+        });
+
+        // A big file takes a few seconds: don't let it be sent twice
+        var sendBtn = box.form.querySelector("button[type=submit]");
+        box.form.addEventListener("submit", function (e) {
+            if (sendBtn.disabled) { e.preventDefault(); return; }
+            sendBtn.disabled = true;
+            sendBtn.textContent = "Sending...";
+        });
+        window.addEventListener("pageshow", function () {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Send";
+            showPicked();
+        });
 
         // Check for new messages every 5 seconds while the tab is open
         function checkForNew() {
@@ -181,10 +239,28 @@
 
                         var bubble = document.createElement("div");
                         bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
-                        var text = document.createElement("span");
-                        text.className = "chat-text";
-                        text.textContent = m.body;            // textContent: never runs HTML
-                        bubble.appendChild(text);
+                        if (m.file_name) {
+                            var link = document.createElement("a");
+                            link.className = "chat-file";
+                            link.href = m.file_url;
+                            link.target = "_blank";
+                            link.rel = "noopener";
+                            if (m.is_image) {
+                                var img = document.createElement("img");
+                                img.src = m.file_url;
+                                img.alt = m.file_name;
+                                link.appendChild(img);
+                            } else {
+                                link.textContent = "📎 " + m.file_name;
+                            }
+                            bubble.appendChild(link);
+                        }
+                        if (m.body) {
+                            var text = document.createElement("span");
+                            text.className = "chat-text";
+                            text.textContent = m.body;        // textContent: never runs HTML
+                            bubble.appendChild(text);
+                        }
                         var time = document.createElement("time");
                         time.textContent = m.time;
                         bubble.appendChild(time);
