@@ -1,6 +1,7 @@
-
-// Shared navigation and small frontend interactions for Campus Connect.
+// Small page features shared by several pages.
+// Each part runs only if its page has the matching elements.
 document.addEventListener("DOMContentLoaded", () => {
+  // Phone menu: the ☰ button opens and closes the menu
   const menuButton = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".main-nav");
 
@@ -11,35 +12,37 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const seniorRegistrationPanel = document.getElementById("seniorRegistrationPanel");
-  const seniorRegistrationToggle = document.getElementById("toggleSeniorRegistration");
-  const seniorRegistrationCancel = document.getElementById("cancelSeniorRegistration");
-  const seniorRegistrationCancelFooter =
-    document.getElementById("cancelSeniorRegistrationFooter");
+  // Student Profiles: the "Create your profile" popup
+  const profileFormPanel = document.getElementById("profileFormPanel");
+  const profileFormToggle = document.getElementById("toggleProfileForm");
+  const profileFormCancel = document.getElementById("cancelProfileForm");
+  const profileFormCancelFooter =
+    document.getElementById("cancelProfileFormFooter");
 
-  if (seniorRegistrationPanel && seniorRegistrationToggle) {
-    const openSeniorRegistration = () => {
-      seniorRegistrationPanel.showModal();
-      seniorRegistrationToggle.setAttribute("aria-expanded", "true");
-      seniorRegistrationPanel.querySelector("select[name='topic']")?.focus();    };
+  if (profileFormPanel && profileFormToggle) {
+    const openProfileForm = () => {
+      profileFormPanel.showModal();
+      profileFormToggle.setAttribute("aria-expanded", "true");
+      profileFormPanel.querySelector("select[name='topic']")?.focus();    };
 
-    const closeSeniorRegistration = () => {
-      if (seniorRegistrationPanel.open) seniorRegistrationPanel.close();
+    const closeProfileForm = () => {
+      if (profileFormPanel.open) profileFormPanel.close();
     };
 
-    seniorRegistrationToggle.addEventListener("click", openSeniorRegistration);
-    seniorRegistrationCancel?.addEventListener("click", closeSeniorRegistration);
-    seniorRegistrationCancelFooter?.addEventListener("click", closeSeniorRegistration);
-    seniorRegistrationPanel.addEventListener("close", () => {
-      seniorRegistrationToggle.setAttribute("aria-expanded", "false");
+    profileFormToggle.addEventListener("click", openProfileForm);
+    profileFormCancel?.addEventListener("click", closeProfileForm);
+    profileFormCancelFooter?.addEventListener("click", closeProfileForm);
+    profileFormPanel.addEventListener("close", () => {
+      profileFormToggle.setAttribute("aria-expanded", "false");
     });
 
-    if (seniorRegistrationPanel.hasAttribute("data-show-on-load")) {
-      openSeniorRegistration();
+    // Open the popup straight away when the page asks for it (e.g. after an error)
+    if (profileFormPanel.hasAttribute("data-show-on-load")) {
+      openProfileForm();
     }
   }
 
-  // Ask Seniors: question search and filters.
+  // Ask the Community: search box and topic/answered filters for the questions
   const search = document.getElementById("questionSearch");
   const category = document.getElementById("questionCategory");
   const status = document.getElementById("questionStatus");
@@ -48,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const questionResultCount = document.getElementById("questionResultCount");
   const questionCards = [...document.querySelectorAll(".question-card")];
 
+  // Shows only the question cards that match the search and both filters
   const applyQuestionFilters = () => {
     const term = search ? search.value.trim().toLowerCase() : "";
     let visible = 0;
@@ -83,7 +87,8 @@ document.addEventListener("DOMContentLoaded", () => {
     applyQuestionFilters();
   }
 
-  // Project forms: "Select categories" dropdown with tick boxes.
+  // Project forms: the category tick boxes.
+  // At most 4 can be ticked, and "Other" shows a box for your own category.
   const MAX_CATEGORIES = 4;
 
   document.querySelectorAll(".category-select, .category-tags").forEach(picker => {
@@ -94,18 +99,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const otherField = form?.querySelector(".other-category-field");
     const otherInput = otherField?.querySelector("input");
 
+    // Updates the form every time a box is ticked or unticked
     const update = () => {
       const chosen = boxes.filter(box => box.checked).map(box => box.value);
 
-      // Show the chosen categories in the box
       if (text) text.textContent = chosen.length ? chosen.join(", ") : "Select categories";
 
-      // No more than 4: grey out the rest once 4 are ticked
+      // Grey out the other boxes once 4 are ticked
       boxes.forEach(box => {
         box.disabled = !box.checked && chosen.length >= MAX_CATEGORIES;
       });
 
-      // "Your own category" only when Other is ticked
+      // "Your own category" appears only when Other is ticked
       if (otherField) {
         const otherChosen = chosen.includes("Other");
         otherField.style.display = otherChosen ? "" : "none";
@@ -116,9 +121,10 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     boxes.forEach(box => box.addEventListener("change", update));
-    update();  // on the edit page, show the saved choices straight away
+    // Show the saved choices straight away (edit page)
+    update();
 
-    // At least one category must be ticked
+    // At least one category must be ticked before the form is sent
     form?.addEventListener("submit", event => {
       if (!boxes.some(box => box.checked)) {
         event.preventDefault();
@@ -135,6 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!picker.contains(event.target)) picker.open = false;
     });
   });
+  // Projects: show only the cards of the chosen category
   const projectCategory = document.getElementById("projectCategory");
 
   if (projectCategory) {
@@ -157,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Projects: interest form.
+  // Projects: the "I'm interested" form
   const interestPanel = document.getElementById("interest-form");
   const interestProject = document.getElementById("interestProject");
   const interestForm = document.getElementById("projectInterestForm");
@@ -174,6 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     };
 
+    // Clicking a project's button opens the form with that project chosen
     interestButtons.forEach(button => {
       button.addEventListener("click", () => {
         const selectedProject = button.dataset.project;
@@ -207,6 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
       interestFeedback.classList.remove("form-success", "form-error");
     });
 
+    // Check the name and message before the form is sent
     interestForm.addEventListener("submit", event => {
       const nameInput = document.getElementById("interestName");
       const messageInput = document.getElementById("interestMessage");
@@ -233,26 +242,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Senior directory: search and filters.
-  const seniorSearch = document.getElementById("seniorSearch");
-  const seniorDepartment = document.getElementById("seniorDepartment");
-  const seniorTopic = document.getElementById("seniorTopic");
+  // Student Profiles: search box and department/topic filters
+  const profileSearch = document.getElementById("profileSearch");
+  const profileDepartment = document.getElementById("profileDepartment");
+  const profileTopic = document.getElementById("profileTopic");
 
-  if (seniorSearch && seniorDepartment && seniorTopic) {
-    const cards = [...document.querySelectorAll(".senior-card")];
-    const empty = document.getElementById("emptySeniors");
-    const resultCount = document.getElementById("seniorResultCount");
+  if (profileSearch && profileDepartment && profileTopic) {
+    const cards = [...document.querySelectorAll(".profile-card")];
+    const empty = document.getElementById("emptyProfiles");
+    const resultCount = document.getElementById("profileResultCount");
 
+    // Shows only the profile cards that match the search and both filters
     const applyFilters = () => {
-      const term = seniorSearch.value.trim().toLowerCase();
+      const term = profileSearch.value.trim().toLowerCase();
       let visible = 0;
 
       cards.forEach(card => {
         const matchesText = card.textContent.toLowerCase().includes(term);
-        const matchesDepartment = seniorDepartment.value === "all" ||
-          card.dataset.department === seniorDepartment.value;
-        const matchesTopic = seniorTopic.value === "all" ||
-          card.dataset.topic === seniorTopic.value;
+        const matchesDepartment = profileDepartment.value === "all" ||
+          card.dataset.department === profileDepartment.value;
+        const matchesTopic = profileTopic.value === "all" ||
+          card.dataset.topic === profileTopic.value;
 
         const show = matchesText && matchesDepartment && matchesTopic;
         card.classList.toggle("hidden", !show);
@@ -264,18 +274,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (resultCount) {
         resultCount.textContent =
-          `${visible} ${visible === 1 ? "senior" : "seniors"} found`;
+          `${visible} ${visible === 1 ? "profile" : "profiles"} found`;
       }
     };
 
-    seniorSearch.addEventListener("input", applyFilters);
-    seniorDepartment.addEventListener("change", applyFilters);
-    seniorTopic.addEventListener("change", applyFilters);
+    profileSearch.addEventListener("input", applyFilters);
+    profileDepartment.addEventListener("change", applyFilters);
+    profileTopic.addEventListener("change", applyFilters);
     applyFilters();
   }
 });
 
-// Show / Hide button inside password fields
+// Show / Hide button inside password boxes
 document.querySelectorAll(".password-toggle").forEach(function (button) {
   button.addEventListener("click", function () {
     var input = button.parentElement.querySelector("input");

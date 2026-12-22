@@ -1,85 +1,92 @@
 
+{# Student Profiles page: find students who can help, and add your own profile #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Directory | Campus Connect</title>
+    <title>Student Profiles | Campus Connect</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {# Styles for the whole website #}
     <link rel="stylesheet"
     href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
 <main class="page-shell">
 
-    <!-- Page Heading -->
-    <section class="page-heading senior-page-heading">
+    {# Page heading with a button that depends on who is looking #}
+    <section class="page-heading profile-page-heading">
         <div>
             <p class="eyebrow">STUDENTS HELPING STUDENTS</p>
 
-            <h1>Senior Directory</h1>
+            <h1>Student Profiles</h1>
 
             <p class="page-subtitle">
-                Connect with experienced seniors and get guidance
-                about academics, projects, skills and college life.
+                Find students who can guide you on
+                academics, projects, skills and college life.
             </p>
         </div>
 
+        {# Already has a profile: edit it #}
         {% if my_profile %}
-            {# Already has a profile: offer to edit it instead of making another #}
             <a class="button button-primary"
-               href="{{ url_for('edit_senior', senior_id=my_profile.senior_id) }}">
-                Edit my senior profile <span>→</span>
+               href="{{ url_for('edit_profile', senior_id=my_profile.senior_id) }}">
+                Edit my profile <span>→</span>
             </a>
+        {# Logged in: open the sign-up form #}
         {% elif session.get('user_id') %}
             <button type="button" class="button button-primary"
-                    id="toggleSeniorRegistration"
-                    aria-controls="seniorRegistrationPanel"
+                    id="toggleProfileForm"
+                    aria-controls="profileFormPanel"
                     aria-expanded="{{ 'true' if registration_form_open else 'false' }}">
-                Register as a Senior <span>→</span>
+                Create your profile <span>→</span>
             </button>
         {% else %}
             <a class="button button-primary" href="{{ url_for('login') }}">
-                Log in to register as a Senior <span>→</span>
+                Log in to create your profile <span>→</span>
             </a>
         {% endif %}
     </section>
 
+    {# Message after creating a profile #}
     {% if registration_success %}
-    <p class="senior-registration-success" role="status">
-        Your senior profile is now listed in the directory.
+    <p class="profile-form-success" role="status">
+        Your profile is now listed in Student Profiles.
     </p>
     {% endif %}
 
+    {# Sign-up form as a popup. It opens by itself if the last try had an error. #}
     {% if not my_profile %}
-    <dialog class="senior-registration-card senior-registration-dialog"
-            id="seniorRegistrationPanel"
-            aria-labelledby="seniorRegistrationTitle"
+    <dialog class="profile-form-card profile-form-dialog"
+            id="profileFormPanel"
+            aria-labelledby="profileFormTitle"
             {% if registration_form_open %}data-show-on-load{% endif %}>
-        <div class="senior-registration-heading">
+        <div class="profile-form-heading">
             <div>
                 <p class="eyebrow">SHARE WHAT YOU KNOW</p>
-                <h2 id="seniorRegistrationTitle">Join the Senior Directory</h2>
+                <h2 id="profileFormTitle">Add your profile</h2>
             </div>
-            <button type="button" class="senior-registration-close"
-                    id="cancelSeniorRegistration" aria-label="Close registration form">
+            <button type="button" class="profile-form-close"
+                    id="cancelProfileForm" aria-label="Close registration form">
                 &times;
             </button>
         </div>
-        <p class="senior-registration-description">
+        <p class="profile-form-description">
             Tell students a little about yourself and the guidance you can offer.
         </p>
 
-        <form class="senior-registration-form"
-              action="{{ url_for('register_senior') }}" method="POST">
+        <form class="profile-form"
+              action="{{ url_for('register_profile') }}" method="POST">
+            {# Name, department and year are taken from your account #}
             {% if account %}
-            <p class="muted senior-registration-wide">
+            <p class="muted profile-form-wide">
                 Registering as <strong>{{ account.full_name }}</strong>
                 · {{ account.department }} · {{ account.year }}.
                 These details come from your account.
@@ -99,7 +106,7 @@
                 </select>
             </label>
 
-            <label class="field senior-registration-wide">
+            <label class="field profile-form-wide">
                 <span>Skills and Topics (comma-separated)</span>
                 <input type="text" name="tags" maxlength="150"
                        value="{{ form_data.get('tags', '') }}"
@@ -107,7 +114,7 @@
                        required>
             </label>
 
-            <label class="field senior-registration-wide">
+            <label class="field profile-form-wide">
                 <span>About You</span>
                 <textarea name="bio" maxlength="500" rows="4"
                           placeholder="What can you help other students with?"
@@ -116,8 +123,9 @@
 
             <label class="field">
                 <span>Are you taking questions right now?</span>
+                {# Choose whether you are taking questions #}
                 <select name="availability" required>
-                    {% for option in SENIOR_AVAILABILITY %}
+                    {% for option in PROFILE_AVAILABILITY %}
                     <option value="{{ option }}"
                         {{ 'selected' if form_data.get('availability') == option }}>
                         {{ option }}
@@ -129,7 +137,7 @@
             <label class="field">
                 <span>How often can you reply?</span>
                 <select name="response_time" required>
-                    {% for option in SENIOR_RESPONSE_TIMES %}
+                    {% for option in PROFILE_RESPONSE_TIMES %}
                     <option value="{{ option }}"
                         {{ 'selected' if form_data.get('response_time', 'Usually replies in a day') == option }}>
                         {{ option }}
@@ -138,17 +146,18 @@
                 </select>
             </label>
 
+            {# Error from app.py, e.g. a missing field #}
             {% if registration_error %}
-            <p class="form-feedback form-error senior-registration-wide"
+            <p class="form-feedback form-error profile-form-wide"
                role="alert">{{ registration_error }}</p>
             {% endif %}
 
-            <div class="senior-registration-actions senior-registration-wide">
+            <div class="profile-form-actions profile-form-wide">
                 <button type="submit" class="button button-primary">
                     Add My Profile <span>→</span>
                 </button>
                 <button type="button" class="button button-light"
-                        id="cancelSeniorRegistrationFooter">
+                        id="cancelProfileFormFooter">
                     Cancel
                 </button>
             </div>
@@ -156,21 +165,21 @@
     </dialog>
     {% endif %}
 
-    <!-- Search and Filters -->
-    <section class="filter-panel senior-filters">
+    {# Search and filters (they work through app.js) #}
+    <section class="filter-panel profile-filters">
 
         <label class="field search-field">
-            <span>Search Senior</span>
+            <span>Search profiles</span>
             <input
                 type="search"
-                id="seniorSearch"
+                id="profileSearch"
                 placeholder="Search by name or skill">
         </label>
 
         <label class="field">
             <span>Department</span>
 
-            <select id="seniorDepartment">
+            <select id="profileDepartment">
                 <option value="all">All Departments</option>
                 <option value="cse">Computer Science</option>
                 <option value="ise">Information Science</option>
@@ -185,7 +194,7 @@
         <label class="field">
             <span>Guidance Topic</span>
 
-            <select id="seniorTopic">
+            <select id="profileTopic">
                 <option value="all">All Topics</option>
                 <option value="software">Coding</option>
                 <option value="data">AI and Data</option>
@@ -196,43 +205,44 @@
 
     </section>
 
-    <p id="seniorResultCount" class="senior-results">
-        {{ seniors|length }} seniors found
+    {# How many profiles match. app.js updates it. #}
+    <p id="profileResultCount" class="profile-results">
+        {{ profiles|length }} profiles found
     </p>
 
-    <!-- Senior Profiles -->
-    <section class="senior-grid">
+    <section class="profile-grid">
 
-        {% for senior in seniors %}
+        {# One card for each profile. data-department and data-topic are used by the filters. #}
+        {% for profile in profiles %}
 
-        <article class="senior-card"
-                 data-department="{{ senior.department }}"
-                 data-topic="{{ senior.topic }}">
+        <article class="profile-card"
+                 data-department="{{ profile.department }}"
+                 data-topic="{{ profile.topic }}">
 
-            <div class="senior-card-top">
+            <div class="profile-card-top">
 
-                <div class="senior-avatar {{ senior.avatar_class }}">
-                    {{ senior.initials }}
+                <div class="profile-avatar {{ profile.avatar_class }}">
+                    {{ profile.initials }}
                 </div>
 
-                <div class="senior-name">
-                    <h3>{{ senior.full_name }}</h3>
+                <div class="profile-name">
+                    <h3>{{ profile.full_name }}</h3>
 
                     <p>
-                        {{ senior.department_name }}
-                        · {{ senior.year }}
+                        {{ profile.department_name }}
+                        · {{ profile.year }}
                     </p>
                 </div>
 
             </div>
 
-            <div class="senior-card-body">
+            <div class="profile-card-body">
 
-                <p>{{ senior.bio }}</p>
+                <p>{{ profile.bio }}</p>
 
-                <div class="senior-tags">
+                <div class="profile-tags">
 
-                    {% for tag in senior.tags.split(',') %}
+                    {% for tag in profile.tags.split(',') %}
 
                     <span class="pill pill-blue">
                         {{ tag.strip() }}
@@ -242,58 +252,59 @@
 
                 </div>
 
-                <div class="senior-details">
+                <div class="profile-details">
 
-                    {% set taking_questions = senior.availability != 'Not taking questions right now' %}
+                    {# Students who said "Not taking questions" get a grey label and no button #}
+                    {% set taking_questions = profile.availability != 'Not taking questions right now' %}
 
-                    <span class="senior-availability {{ '' if taking_questions else 'is-closed' }}">
-                        {{ senior.availability }}
+                    <span class="profile-availability {{ '' if taking_questions else 'is-closed' }}">
+                        {{ profile.availability }}
                     </span>
 
-                    <span>{{ senior.response_time }}</span>
+                    <span>{{ profile.response_time }}</span>
 
                 </div>
 
                 {% if taking_questions %}
-                    {% if senior.user_id and senior.user_id == session.get('user_id') %}
-                    {# Your own card: you can't chat with yourself #}
-                    <span class="button senior-action is-disabled">This is your profile</span>
+                    {# Your own card: no button #}
+                    {% if profile.user_id and profile.user_id == session.get('user_id') %}
+                    <span class="button profile-action is-disabled">This is your profile</span>
 
-                    {% elif senior.user_id %}
-                    {# Real senior: "Ask" opens a private chat with them #}
-                    <a href="{{ url_for('chat', other_id=senior.user_id) }}"
-                       class="button button-primary senior-action">
+                    {# Profile with an account: start a private chat #}
+                    {% elif profile.user_id %}
+                    <a href="{{ url_for('chat', other_id=profile.user_id) }}"
+                       class="button button-primary profile-action">
 
-                        💬 Ask {{ senior.full_name.split()[0] }}
+                        💬 Ask {{ profile.full_name.split()[0] }}
                         <span>→</span>
 
                     </a>
 
                     {% else %}
-                    {# Sample profile with no account: ask on the public board instead #}
-                    <a href="{{ url_for('ask_seniors') }}"
-                       class="button button-primary senior-action"
-                       title="Sample profile. Your question goes to the public Ask Seniors board.">
+                    <a href="{{ url_for('ask_community') }}"
+                       class="button button-primary profile-action"
+                       title="Sample profile. Your question goes to the public Ask the Community board.">
 
-                        Ask {{ senior.full_name.split()[0] }}
+                        Ask {{ profile.full_name.split()[0] }}
                         <span>→</span>
 
                     </a>
                     {% endif %}
                 {% else %}
-                <span class="button senior-action is-disabled"
-                      title="This senior is not taking questions right now">
+                <span class="button profile-action is-disabled"
+                      title="This student is not taking questions right now">
                     Not taking questions
                 </span>
                 {% endif %}
 
-                {% if session.get('user_id') and senior.user_id == session.get('user_id') %}
+                {# Edit and Delete, only on your own card #}
+                {% if session.get('user_id') and profile.user_id == session.get('user_id') %}
                     <div class="owner-actions">
                         <span class="owner-label">Your profile</span>
-                        <a href="{{ url_for('edit_senior', senior_id=senior.senior_id) }}">Edit</a>
+                        <a href="{{ url_for('edit_profile', senior_id=profile.senior_id) }}">Edit</a>
                         <form method="POST"
-                              action="{{ url_for('delete_senior', senior_id=senior.senior_id) }}"
-                              onsubmit="return confirm('Delete your senior profile? It will be removed from the directory.');">
+                              action="{{ url_for('delete_profile', senior_id=profile.senior_id) }}"
+                              onsubmit="return confirm('Delete your profile? It will be removed from Student Profiles.');">
                             <button class="danger" type="submit">Delete</button>
                         </form>
                     </div>
@@ -305,13 +316,14 @@
 
         {% endfor %}
 
-        <p id="emptySeniors" class="empty-state hidden">
-            No seniors found. Try another search.
+        {# Shown when no profile matches #}
+        <p id="emptyProfiles" class="empty-state hidden">
+            No profiles found. Try another search.
         </p>
 
     </section>
 
-    <!-- Bottom Section -->
+    {# Dark box at the bottom with a link to Ask the Community #}
     <section class="bottom-cta directory-cta">
 
         <div>
@@ -321,11 +333,11 @@
 
             <p>
                 Ask the student community and learn from
-                the experiences of your seniors.
+                the experiences of other students.
             </p>
         </div>
 
-        <a href="{{ url_for('ask_seniors') }}"
+        <a href="{{ url_for('ask_community') }}"
            class="button button-light">
 
             Ask the Community →
@@ -336,11 +348,13 @@
 
 </main>
 
+{# Footer #}
 <footer class="site-footer">
     <span>Campus Connect · Students Helping Students</span>
     <span>Learn. Connect. Grow.</span>
 </footer>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 
 </body>

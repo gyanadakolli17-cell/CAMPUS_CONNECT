@@ -1,3 +1,4 @@
+{# Projects page: browse and search student projects, see details, and ask to join #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,8 +6,11 @@
   <title>Projects | Campus Connect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{# Styles used only on this page #}
 <style>
+  /* Row of technology tags on a card */
   .tech-stack-row {
     display: flex;
     flex-wrap: wrap;
@@ -23,6 +27,7 @@
     color: inherit;
   }
 
+  /* Explore, View Project and Join buttons */
   .project-btn-group {
     display: inline-flex;
     align-items: center;
@@ -99,7 +104,7 @@
     border-color: #1e40af;
   }
 
-  /* Shared Popup Modal Backdrop & Card */
+  /* Popups (Explore and Join). Hidden until they get the "open" class. */
   .proj-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -245,6 +250,7 @@
     flex-wrap: wrap;
   }
 
+  /* Join form inside the popup */
   .join-modal-form {
     display: flex;
     flex-direction: column;
@@ -290,7 +296,6 @@
     box-sizing: border-box;
   }
 
-  /* Confirmation Screen inside Join Popup */
   .join-success-box {
     display: none;
     text-align: center;
@@ -341,10 +346,8 @@
     margin-bottom: 18px;
   }
 
-  /* ===== Card layout ===== */
   #projectGrid { gap: 20px; }
 
-  /* Equal-height cards; the footer sits at the bottom */
   .project-card { display: flex; flex-direction: column; }
   .project-card .project-visual { height: 132px; flex: none; }
   .project-card .project-visual > b {
@@ -353,7 +356,6 @@
   }
   .project-card-body { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
 
-  /* Category pills + availability pill side by side */
   .card-tags { justify-content: flex-start; gap: 6px; }
   .proj-availability {
     font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
@@ -363,7 +365,6 @@
 
   .project-card-body .proj-card-title { font-size: 18px; line-height: 1.3; margin: 12px 0 6px; }
 
-  /* 3-line description preview (full text is in Explore) */
   .proj-card-desc {
     font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0 0 12px;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
@@ -378,6 +379,7 @@
   .project-btn-group > * { flex: 1 1 auto; }
   .explore-box-btn, .view-proj-btn, .join-box-btn { padding: 8px 12px; border-radius: 9px; }
 
+  /* Edit and Delete row, shown on your own projects */
   .owner-actions {
     display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 12px;
     border-top: 1px dashed var(--line); font-size: 12.5px;
@@ -392,15 +394,18 @@
 </style>
 </head>
 <body>
-  
+
+  {# Top bar with the menu (templates/_navbar.html) #}
   {% include "_navbar.html" %}
 
   <main class="page-shell">
+    {# Page heading #}
     <section class="page-heading">
       <p class="eyebrow">STUDENT SHOWCASE</p><h1>Ideas become projects.</h1>
       <p class="page-subtitle">Explore what students are building, get inspired and find opportunities to collaborate.</p>
     </section>
 
+    {# Intro box with the Share button #}
     <section class="project-intro">
       <div>
         <span class="pill pill-blue">BUILT BY STUDENTS</span>
@@ -414,7 +419,7 @@
       {% endif %}
     </section>    
 
-    <!-- ===== Search and category filter ===== -->
+    {# Search box and category buttons (script at the bottom) #}
     <section class="project-search" aria-label="Search projects">
       <label class="sr-only" for="projectSearch">Search projects</label>
       <input id="projectSearch" type="search"
@@ -430,6 +435,7 @@
       <p class="qa-count muted small" id="projectResultCount"></p>
     </section>
 
+    {# One card for each project. The data-... values are used by the popup and the search. #}
     <section class="card-grid three-col" id="projectGrid">
       {% for project in projects %}
       <article class="content-card project-card"
@@ -438,6 +444,7 @@
         data-description="{{ project.description }}"
         data-roles="{{ project.roles_needed }}"
         data-project-url="{{ project.project_url or '' }}">
+        {# Coloured top of the card with its number #}
         <div class="project-visual {{ project.visual_class }}">
           <span>{{ "%02d"|format(loop.index) }}</span>
           <b>{{ project.visual_label }}</b>
@@ -458,6 +465,7 @@
 
           <p class="proj-card-desc">{{ project.description }}</p>
 
+          {# Technologies used #}
           <div class="tech-stack-row">
             {% for tech in project.tech_stack.split(',') %}
               {% if tech.strip() %}
@@ -466,6 +474,7 @@
             {% endfor %}
           </div>
 
+          {# Project lead and the buttons #}
           <div class="project-footer">
             <span class="proj-card-leads">{{ project.lead_info.split(' | ')[0] }}</span>
 
@@ -478,6 +487,7 @@
                 Explore
               </button>
 
+              {# View Project only when a link was added #}
               {% if project.project_url %}
                 <a class="view-proj-btn"
                    href="{{ project.project_url }}"
@@ -505,6 +515,7 @@
             </div>
           </div>
 
+          {# Edit and Delete, only for the person who shared it #}
           {% if session.get('user_id') and project.user_id == session.get('user_id') %}
             <div class="owner-actions">
               <span class="owner-label">Your project</span>
@@ -521,9 +532,10 @@
       {% endfor %}
     </section>
 
+    {# Shown when no project matches the search #}
     <p class="empty-state hidden" id="emptyProjects">No projects match your search. Try another word or category.</p>
 
-    <!-- 2. EXPLORE POPUP MODAL (Project Details + Project Link) -->
+    {# Explore popup: full details of one project. Filled in by openExplorePopup(). #}
     <div id="projectExploreModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="projModalTitle" onclick="if(event.target===this) closeExplorePopup()">
       <div class="proj-modal-card">
         <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeExplorePopup()">×</button>
@@ -557,17 +569,17 @@
       </div>
     </div>
 
-    <!-- 3. JOIN POPUP MODAL ("Interested in a project?" Form + Confirmation Message) -->
+    {# Join popup: send a message to the project owner #}
     <div id="projectJoinModal" class="proj-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="interestHeading" onclick="if(event.target===this) closeJoinPopup()">
       <div class="proj-modal-card">
         <button type="button" class="modal-close-btn" aria-label="Close popup" onclick="closeJoinPopup()">×</button>
 
-        <!-- Form View -->
         <div id="joinFormContainer">
           <p class="modal-eyebrow">COLLABORATE</p>
           <h3 id="interestHeading" class="modal-title">Interested in a project?</h3>
           <p class="modal-desc">Tell the project owner how you'd like to contribute. It's sent to them as a private chat message.</p>
 
+          {# Sent by handleJoinSubmit() below; app.py turns it into a private chat message #}
           <form class="join-modal-form" id="projectInterestForm" method="POST" action="{{ url_for('project_interest') }}" onsubmit="handleJoinSubmit(event)">
             <label class="field">
               <span>Project</span>
@@ -601,6 +613,7 @@
       </div>
     </div>
 
+    {# Dark box at the bottom #}
     <section class="bottom-cta">
       <div>
         <p class="eyebrow">HAVE AN IDEA?</p>
@@ -614,11 +627,14 @@
     </section>
   </main>
 
+  {# Footer #}
   <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
 
   <script>
+    // The project whose popup is open
     var activeProjectId = "";
 
+    // Fill the Explore popup with the details of the clicked card and show it
     function openExplorePopup(btn) {
       var card = btn.closest(".project-card");
       if (!card) return;
@@ -642,6 +658,7 @@
       document.getElementById("projModalRoles").textContent = roles.trim() ? roles.trim() : "Open to student contributors.";
       document.getElementById("projModalLeads").textContent = leads ? leads.textContent.trim() : "";
 
+      // Show the Open Project button only when there is a link
       var linkBtn = document.getElementById("projModalLink");
       if (linkBtn) {
         if (projUrl.trim()) {
@@ -652,6 +669,7 @@
         }
       }
 
+      // Copy the technology tags into the popup
       var techWrap = document.getElementById("projModalTech");
       techWrap.innerHTML = "";
       chips.forEach(function (chip) {
@@ -664,10 +682,12 @@
       document.getElementById("projectExploreModal").classList.add("open");
     }
 
+    // Hide the Explore popup
     function closeExplorePopup() {
       document.getElementById("projectExploreModal").classList.remove("open");
     }
 
+    // Show the Join popup with the project already chosen
     function openJoinPopup(projectId) {
       activeProjectId = projectId || "";
 
@@ -684,15 +704,19 @@
       document.getElementById("projectJoinModal").classList.add("open");
     }
 
+    // Hide the Join popup
     function closeJoinPopup() {
       document.getElementById("projectJoinModal").classList.remove("open");
     }
 
+    // "Join This Project" in the Explore popup opens the Join popup
     function switchExploreToJoin() {
       closeExplorePopup();
       openJoinPopup(activeProjectId);
     }
 
+    // Send the Join form without reloading the page.
+    // On success, go to the private chat with the project owner.
     function handleJoinSubmit(event) {
       event.preventDefault();
       var form = event.target;
@@ -708,13 +732,14 @@
         body: new FormData(form)
       })
       .then(function (response) {
-        // Sent: go to the private chat with the project owner
+
         if (response.ok) {
           return response.json().then(function (data) {
             window.location.href = data.chat_url;
           });
         }
-        // Show the server's error message, e.g. "Please enter a valid email address."
+
+        // Server said no: show its message
         return response.text().then(function (message) {
           showJoinError(message || "Could not send your interest. Please try again.", submitBtn);
         });
@@ -724,6 +749,7 @@
       });
     }
 
+    // Show an error under the form and turn the button back on
     function showJoinError(message, submitBtn) {
       var feedback = document.getElementById("interestFeedback");
       feedback.textContent = message;
@@ -734,6 +760,7 @@
       }
     }
 
+    // Esc closes both popups
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         closeExplorePopup();
@@ -741,10 +768,12 @@
       }
     });
   </script>
+  {# Shared page features from static/app.js (menu, Show/Hide password...) #}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script>
-    // Projects search: words in the search box + one category chip
+
     (function () {
+      // Search and category filter for the project cards
       var search = document.getElementById("projectSearch");
       if (!search) return;
 
@@ -754,6 +783,7 @@
       var count = document.getElementById("projectResultCount");
       var category = "all";
 
+      // Show only cards that match the category and contain every word typed
       function applyFilters() {
         var words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
         var shown = 0;
@@ -775,6 +805,7 @@
         if (count) count.textContent = shown + (shown === 1 ? " project" : " projects") + " found";
       }
 
+      // Category buttons: highlight the clicked one and filter again
       chips.forEach(function (chip) {
         chip.addEventListener("click", function () {
           chips.forEach(function (c) { c.classList.remove("is-active"); });
@@ -784,6 +815,7 @@
         });
       });
 
+      // Filter again on every key press
       search.addEventListener("input", applyFilters);
       applyFilters();
     })();

@@ -1,3 +1,4 @@
+{# Edit question page: change the topic, title or details of your question #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
 <main class="page-shell">
@@ -18,11 +21,12 @@
     <div class="project-interest-heading">
       <p class="eyebrow">EDIT QUESTION</p>
       <h2 id="editQuestionHeading">Update your question</h2>
-      <p class="muted">Your changes appear on Ask Seniors as soon as you save. Answers already posted stay attached.</p>
+      <p class="muted">Your changes appear on Ask the Community as soon as you save. Answers already posted stay attached.</p>
     </div>
 
     <form class="project-interest-form" method="POST"
           action="{{ url_for('edit_question', question_id=question_id) }}">
+      {# Page to go back to after saving #}
       <input type="hidden" name="next" value="{{ next_page }}">
 
       <label class="field">
@@ -45,6 +49,7 @@
         <textarea name="details" minlength="10" rows="5" required>{{ form_data.get('details', '') }}</textarea>
       </label>
 
+      {# Problem with the form, sent back by app.py #}
       {% if error %}
         <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
       {% endif %}
@@ -57,6 +62,7 @@
   </section>
 </main>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

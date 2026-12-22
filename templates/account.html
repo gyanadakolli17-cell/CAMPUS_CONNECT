@@ -1,3 +1,4 @@
+{# My Account page: change your department and year, and change your password #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,29 +8,34 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
 <main class="page-shell">
+  {# Your details #}
   <section class="project-interest" aria-labelledby="accountHeading">
     <div class="project-interest-heading">
       <p class="eyebrow">MY ACCOUNT</p>
       <h2 id="accountHeading">Your details</h2>
-      <p class="muted">These details are used across Campus Connect, including your senior profile.</p>
+      <p class="muted">These details are used across Campus Connect, including your profile.</p>
     </div>
 
+    {# Message after saving, saying what changed #}
     {% if updated %}
       <p class="form-feedback form-success" role="status">
         {% if updated == 'both' %}Your department and year have been updated.
         {% elif updated == 'department' %}Your department has been updated.
         {% elif updated == 'year' %}Your year has been updated.
         {% else %}Nothing was changed.{% endif %}
-        {% if has_senior_profile and updated in ['both', 'department', 'year'] %}Your senior profile is updated too.{% endif %}
+        {% if has_profile and updated in ['both', 'department', 'year'] %}Your profile is updated too.{% endif %}
       </p>    {% endif %}
 
+    {# Name and email can't be changed; department and year can #}
     <form class="project-interest-form" method="POST" action="{{ url_for('account') }}">
 
       <label class="field">
@@ -44,8 +50,10 @@
 
       <label class="field">
         <span>Department</span>
+        {# Picking "Other" shows a box to type your own department #}
         <select name="department" required
                 onchange="var box = document.getElementById('departmentOther'); box.hidden = this.value !== 'Other'; box.querySelector('input').required = !box.hidden;">
+          {# A department typed in earlier (not in the list) stays as the current choice #}
           {% if user.department not in departments %}
             <option value="{{ user.department }}" selected>{{ user.department }}</option>
           {% endif %}
@@ -61,8 +69,8 @@
       <label class="field">
         <span>Year of Study</span>
         <select name="year" required>
+          {# The same for a year typed in at registration #}
           {% if user.year not in years %}
-            {# A year typed in at registration, kept as the current choice #}
             <option value="{{ user.year }}" selected>{{ user.year }}</option>
           {% endif %}
           {% for year in years %}
@@ -81,6 +89,7 @@
     </form>
   </section>
 
+  {# Change password #}
   <section class="project-interest" aria-labelledby="passwordHeading">
     <div class="project-interest-heading">
       <p class="eyebrow">SECURITY</p>
@@ -132,6 +141,7 @@
   </section>
 </main>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

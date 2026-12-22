@@ -1,3 +1,6 @@
+{# Admin page: post and edit the cards on the Information page,
+   and delete unsuitable questions, answers and projects.
+   Only admins can open it (checked in app.py). #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,7 +8,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin | Campus Connect</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# Styles used only on this page #}
   <style>
     .admin-stats { display: flex; flex-wrap: wrap; gap: 12px; }
     .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -19,8 +24,10 @@
 </head>
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
+{# Delete button for one item. It asks "Are you sure?" first. #}
 {% macro delete_button(kind, id) %}
   <form method="POST" action="{{ url_for('admin_delete', kind=kind, item_id=id) }}"
         onsubmit="return confirm('Delete this {{ kind }}? This cannot be undone.')">
@@ -35,17 +42,20 @@
     <p class="page-subtitle">Post notices and remove unsuitable posts.</p>
   </section>
 
+  {# Site numbers: students, profiles, questions... #}
   <div class="admin-stats">
     {% for name, number in stats %}
       <div class="qa-stat"><strong>{{ number }}</strong><span>{{ name }}</span></div>
     {% endfor %}
   </div>
 
+  {# Form to add a new card, or to edit one (page opened with ?edit=<card id>) #}
   <section class="project-interest">
     <h2>{{ 'Edit announcement' if editing else 'Add an announcement' }}</h2>
     <p class="muted">It appears as a card under Campus Resources &amp; Announcements on the Information page.</p>
 
     <form class="project-interest-form" method="POST" action="{{ url_for('save_notice') }}">
+      {# 0 = new card, otherwise the id of the card being edited #}
       <input type="hidden" name="notice_id" value="{{ editing.notice_id if editing else 0 }}">
 
       <label class="field">
@@ -97,6 +107,7 @@
       </div>
     </form>
 
+    {# All current cards, each with Edit and Delete #}
     {% for notice in get_notices() %}
       <div class="admin-row">
         <p><strong>{{ notice.title }}</strong><br><span class="muted">{{ notice.created_at|time_ago }}</span></p>
@@ -108,6 +119,7 @@
     {% endfor %}
   </section>
 
+  {# Questions, answers and projects, each in a list that opens on click #}
   {% for kind, heading, items in posts %}
     <details class="project-interest">
       <summary>{{ heading }} ({{ items|length }})</summary>
@@ -123,6 +135,7 @@
   {% endfor %}
 </main>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

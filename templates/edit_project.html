@@ -1,3 +1,4 @@
+{# Edit project page: the form filled in with your saved project #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
 <main class="page-shell">
@@ -20,7 +23,8 @@
     <h3 class="modal-title">Update your project</h3>
     <p class="modal-desc">Change anything below. Your card on the Projects page updates as soon as you save.</p>
 
-    {# Works for both the first load (a list) and a re-shown form after an error #}
+    {# Categories already ticked. form_data is a list on the first load,
+       and the sent form when the page is shown again after an error. #}
     {% set chosen = form_data.getlist('domain') if form_data.getlist is defined else form_data.get('domain', []) %}
 
     <form class="join-modal-form" method="POST"
@@ -32,6 +36,7 @@
                value="{{ form_data.get('title', '') }}">
       </label>
 
+      {# Category tags: up to 4 (the limit is handled in app.js) #}
       <fieldset class="field category-tags-section">
         <legend>Project categories * <small class="muted">(pick up to 4)</small></legend>
         <div class="category-tags">
@@ -45,6 +50,7 @@
         <p class="form-feedback form-error category-error"></p>
       </fieldset>
 
+      {# Shown only when "Other" is ticked (see app.js) #}
       <label class="field other-category-field" style="display: none;">
         <span>Your own category *</span>
         <input type="text" name="other_category" maxlength="40" placeholder="Example: Agriculture Tech"
@@ -90,6 +96,7 @@
                value="{{ form_data.get('roles', '') }}">
       </label>
 
+      {# Problem with the form, sent back by app.py #}
       {% if error %}
         <p class="form-feedback form-error" role="alert">{{ error }}</p>
       {% endif %}
@@ -102,6 +109,7 @@
   </div>
 </main>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

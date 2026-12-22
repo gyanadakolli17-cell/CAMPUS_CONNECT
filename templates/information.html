@@ -1,3 +1,5 @@
+{# Information page: official college links and the announcement cards.
+   The cards come from the Notices table and are managed on the Admin page. #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,8 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# Styles used only on this page #}
   <style>
+  /* Top row of a card: type badge and date */
   .announcement-meta {
     display: flex;
     justify-content: space-between;
@@ -25,13 +30,13 @@
     letter-spacing: 0.04em;
   }
 
+  /* One colour for each type of card (the names are in NOTICE_TYPES in app.py) */
   .badge-circular { background: #fee2e2; color: #b91c1c; }
   .badge-portal { background: #dbeafe; color: #1d4ed8; }
   .badge-library { background: #e0e7ff; color: #4338ca; }
   .badge-event { background: #dcfce7; color: #15803d; }
   .badge-club { background: #fef3c7; color: #b45309; }
   .badge-vtu { background: #f3e8ff; color: #7e22ce; }
-
 
   .info-card {
     display: flex;
@@ -42,6 +47,7 @@
     margin-top: 0;
   }
 
+  /* Bottom row of a card: Explore button and portal link */
   .card-footer-actions {
     display: flex;
     align-items: center;
@@ -75,7 +81,7 @@
     border-color: #1d4ed8;
   }
 
-  /* Popup Modal Styles */
+  /* Popup that opens when you click Explore. Hidden until it gets the "open" class. */
   .info-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -103,6 +109,7 @@
     animation: modalPop 0.2s ease-out;
   }
 
+  /* Small pop-in animation for the popup */
   @keyframes modalPop {
     from { opacity: 0; transform: translateY(10px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -153,6 +160,7 @@
     margin: 0 0 16px 0;
   }
 
+  /* List of key points inside the popup */
   .modal-highlights {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
@@ -185,15 +193,18 @@
 </style>
 </head>
 <body>
+  {# Top bar with the menu (templates/_navbar.html) #}
   {% include "_navbar.html" %}
 
   <main class="page-shell">
+    {# Page heading #}
     <section class="page-heading">
       <p class="eyebrow">CAMPUS KNOWLEDGE HUB</p>
       <h1>Everything you need to know.</h1>
       <p class="page-subtitle">A helpful starting point for navigating college life, academics and opportunities.</p>
     </section>
 
+    {# Box with the link to the official college website #}
     <section class="info-hero">
       <div>
         <span class="pill pill-blue">OFFICIAL COLLEGE PORTAL</span>
@@ -206,6 +217,7 @@
         </div>
       </div>
 
+      {# Decoration on the right of the box #}
       <div class="hero-art" aria-hidden="true">
         <div class="art-orbit"></div>
         <div class="art-orbit orbit-two"></div>
@@ -214,6 +226,7 @@
         <span class="art-note note-two">VTU updates</span>
       </div>
     </section>
+    {# Load all announcement cards from the database #}
     {% set notices = get_notices() %}
     <section id="campus-announcements" class="section-block">
       <div class="section-title-row">
@@ -225,7 +238,7 @@
       </div>
 
       <div class="card-grid three-col">
-        <!-- All cards come from the database. The admin can change them on the Admin page. -->
+        {# One card for each announcement #}
         {% for notice in notices %}
         <article class="content-card info-card">
           <div class="announcement-meta">
@@ -235,6 +248,7 @@
           <h3>{{ notice.title }}</h3>
           <p>{{ notice.body }}</p>
           <div class="card-footer-actions">
+            {# The data-... values are copied into the popup when it opens #}
             <button type="button" class="explore-box-btn"
                     data-label="{{ notice.category or 'CIRCULARS & NOTICES' }}"
                     data-title="{{ notice.title }}"
@@ -250,10 +264,11 @@
       </div>
     </section>
 
-    <section class="bottom-cta"><div><p class="eyebrow">NEED A LITTLE HELP?</p><h2>Ask someone who's been there.</h2><p>Connect with seniors and learn from their experience.</p></div><a class="button button-light" href="{{ url_for('ask_seniors') }}">Ask Seniors <span>→</span></a></section>
+    {# Dark box at the bottom with a link to Ask the Community #}
+    <section class="bottom-cta"><div><p class="eyebrow">NEED A LITTLE HELP?</p><h2>Ask someone who's been there.</h2><p>Learn from students who've been there.</p></div><a class="button button-light" href="{{ url_for('ask_community') }}">Ask the Community <span>→</span></a></section>
   </main>
 
-  <!-- Interactive Explore Popup Modal -->
+  {# The Explore popup. Its text is filled in by the script below. #}
   <div id="exploreModal" class="info-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="info-modal-card">
       <button type="button" id="closeModalBtn" class="modal-close-btn" aria-label="Close popup">×</button>
@@ -270,9 +285,12 @@
     </div>
   </div>
 
+  {# Footer #}
   <footer class="site-footer"><span>© 2026 Campus Connect</span><span>Learn together. Grow together.</span></footer>
+  {# Shared page features from static/app.js (menu, Show/Hide password...) #}
   <script src="{{ url_for('static', filename='app.js') }}"></script>
   <script>
+    // Explore popup: open it with the clicked card's details, close it with ×, Close, Esc or a click outside
     (function () {
       const modal = document.getElementById("exploreModal");
       const eyebrowEl = document.getElementById("modalEyebrow");
@@ -281,11 +299,13 @@
       const listEl = document.getElementById("modalList");
       const linkEl = document.getElementById("modalPortalLink");
 
+      // Fill the popup with one card's details and show it
       function openModal(card) {
         eyebrowEl.textContent = card.label;
         titleEl.textContent = card.title;
         summaryEl.textContent = card.summary;
 
+        // Each line of "points" becomes one list item. The list is hidden when there are none.
         const points = card.points.split("\n").filter(point => point.trim());
         listEl.replaceChildren(...points.map(point => {
           const li = document.createElement("li");
@@ -294,6 +314,7 @@
         }));
         listEl.parentElement.hidden = points.length === 0;
 
+        // Hide the portal button when the card has no link
         linkEl.href = card.url;
         linkEl.style.display = card.url ? "" : "none";
         modal.classList.add("open");
@@ -303,10 +324,12 @@
         modal.classList.remove("open");
       }
 
+      // Every Explore button opens the popup
       document.querySelectorAll(".explore-box-btn").forEach(btn => {
         btn.addEventListener("click", () => openModal(btn.dataset));
       });
 
+      // Ways to close the popup
       document.getElementById("closeModalBtn").addEventListener("click", closeModal);
       document.getElementById("modalDoneBtn").addEventListener("click", closeModal);
       modal.addEventListener("click", (e) => {

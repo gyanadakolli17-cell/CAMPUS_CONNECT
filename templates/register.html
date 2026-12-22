@@ -1,3 +1,4 @@
+{# Create an account page #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,9 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {# Styles for the whole website #}
     <link rel="stylesheet"
       href="{{ url_for('static', filename='style.css') }}">
 
+    {# Styles used only on this page #}
     <style>
         .register-layout {
             min-height: calc(100vh - 145px);
@@ -67,6 +70,7 @@
             font-weight: 600;
         }
 
+        /* Text boxes and drop-down lists */
         .register-form input,
         .register-form select {
             height: 46px;
@@ -102,12 +106,14 @@
             font-weight: 700;
         }
 
+        /* Error message (shown only when there is an error) */
         .register-message {
             display: none;
             color: var(--blue);
             font-size: 13px;
         }
 
+        /* Less padding on small phones */
         @media(max-width:520px) {
             .register-card {
                 padding: 25px 21px;
@@ -118,10 +124,12 @@
 
 <body>
 
+    {# Top bar with the menu (templates/_navbar.html) #}
     {% include "_navbar.html" %}
 
     <main class="page-shell register-layout">
 
+        {# The sign-up box #}
         <section class="register-card">
 
             <div class="register-icon">✦</div>
@@ -135,6 +143,8 @@
                 and connecting with fellow students.
             </p>
 
+            {# Sends the details to the register() route in app.py.
+               After a successful sign-up the student is logged in and sent to the home page. #}
             <form class="register-form" id="registerForm"
                 action="{{ url_for('register') }}" method="POST">
 
@@ -146,6 +156,8 @@
 
                 <label class="field">
                     <span>College Email</span>
+                    {# The pattern asks for a full email like name@gmail.com.
+                       app.py checks it again on the server. #}
                     <input type="email" id="email" name="email"
                            placeholder="e.g. name@gmail.com"
                            pattern="[^@\s]+@(?!gmail\.(?!com$))([A-Za-z0-9\-]+\.)+[A-Za-z]{2,}"
@@ -154,6 +166,7 @@
 
                 <label class="field">
                     <span>Department</span>
+                    {# Picking "Other" shows a box to type your own department #}
                     <select id="department" name="department" required>
                         <option value="">Select your department</option>
                         <option>Computer Science and Engineering</option>
@@ -166,6 +179,7 @@
                     </select>
                 </label>
 
+                {# Hidden until "Other" is picked (see the script below) #}
                 <label class="field" id="departmentOtherField" style="display: none;">
                     <span>Your department</span>
                     <input type="text" name="department_other" maxlength="100"
@@ -174,6 +188,7 @@
 
                 <label class="field">
                     <span>Year of Study</span>
+                    {# Picking "Other" shows a box to type your own year #}
                     <select id="year" name="year" required>
                         <option value="">Select your year</option>
                         <option>1st Year</option>
@@ -186,6 +201,7 @@
                     </select>
                 </label>
 
+                {# Hidden until "Other" is picked #}
                 <label class="field" id="yearOtherField" style="display: none;">
                     <span>Your year of study</span>
                     <input type="text" name="year_other" maxlength="40"
@@ -195,6 +211,7 @@
                 <label class="field">
                     <span>Create Password</span>
                     <div class="password-box">
+                        {# Passwords need at least 8 characters #}
                         <input type="password" id="password" name="password"
                             placeholder="Create a password"
                             minlength="8" required>
@@ -216,6 +233,7 @@
                     Create Account →
                 </button>
 
+                {# Shows the error from app.py, e.g. passwords don't match #}
                 {% if error %}
                     <p class="register-message" style="display:block; color:#c0392b;">
                         {{ error }}
@@ -223,6 +241,7 @@
                 {% endif %}
             </form>
 
+            {# Link for people who already have an account #}
             <p class="register-bottom">
                 Already have an account?
                 <a href="{{ url_for('login') }}">Login here</a>
@@ -232,14 +251,18 @@
 
     </main>
 
+    {# Footer #}
     <footer class="site-footer">
         <span>© 2026 Campus Connect</span>
         <span>Built by students, for students.</span>
     </footer>
 
+    {# Shared page features from static/app.js (menu, Show/Hide password...) #}
     <script src="{{ url_for('static', filename='app.js') }}"></script>
     <script>
-        // Show a text box when "Other" is chosen for department or year
+
+        // Show the "type your own" box only when "Other" is picked,
+        // and make it required only then
         [["department", "departmentOtherField"], ["year", "yearOtherField"]].forEach(function (ids) {
             var select = document.getElementById(ids[0]);
             var field = document.getElementById(ids[1]);

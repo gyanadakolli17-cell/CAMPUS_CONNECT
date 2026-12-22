@@ -1,29 +1,33 @@
+{# Edit your profile page #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Edit Senior Profile | Campus Connect</title>
+  <title>Edit Profile | Campus Connect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {# Styles for the whole website #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
 <main class="page-shell">
-  <section class="project-interest" aria-labelledby="editSeniorHeading">
+  <section class="project-interest" aria-labelledby="editProfileHeading">
     <div class="project-interest-heading">
       <p class="eyebrow">EDIT PROFILE</p>
-      <h2 id="editSeniorHeading">Update your senior profile</h2>
-      <p class="muted">Your changes appear in the Senior Directory as soon as you save.</p>
+      <h2 id="editProfileHeading">Update your profile</h2>
+      <p class="muted">Your changes appear in Student Profiles as soon as you save.</p>
     </div>
 
     <form class="project-interest-form" method="POST"
-          action="{{ url_for('edit_senior', senior_id=senior_id) }}">
+          action="{{ url_for('edit_profile', senior_id=senior_id) }}">
 
+      {# Name, department and year come from your account, so they are only shown here #}
       {% if account %}
       <p class="muted" style="grid-column: 1 / -1;">
         <strong>{{ account.full_name }}</strong>
@@ -56,7 +60,7 @@
       <label class="field">
         <span>Are you taking questions right now?</span>
         <select name="availability" required>
-          {% for option in SENIOR_AVAILABILITY %}
+          {% for option in PROFILE_AVAILABILITY %}
             <option value="{{ option }}" {{ 'selected' if form_data.get('availability') == option }}>{{ option }}</option>
           {% endfor %}
         </select>
@@ -65,24 +69,26 @@
       <label class="field">
         <span>How often can you reply?</span>
         <select name="response_time" required>
-          {% for option in SENIOR_RESPONSE_TIMES %}
+          {% for option in PROFILE_RESPONSE_TIMES %}
             <option value="{{ option }}" {{ 'selected' if form_data.get('response_time') == option }}>{{ option }}</option>
           {% endfor %}
         </select>
       </label>
 
+      {# Problem with the form, sent back by app.py #}
       {% if error %}
         <p class="form-feedback form-error" role="alert" style="grid-column: 1 / -1;">{{ error }}</p>
       {% endif %}
 
       <div class="interest-actions">
         <button class="button button-primary" type="submit">Save changes</button>
-        <a class="button button-light" href="{{ url_for('seniors') }}">Cancel</a>
+        <a class="button button-light" href="{{ url_for('profiles') }}">Cancel</a>
       </div>
     </form>
   </section>
 </main>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

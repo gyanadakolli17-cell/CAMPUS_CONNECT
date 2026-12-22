@@ -1,4 +1,5 @@
-{# Shared top bar for every page. Edit the menu here only. #}
+{# Top bar shown on every page. Change the menu here only.
+   `page` is the current page, used to highlight its menu link. #}
 {% set page = request.endpoint %}
 
 <header class="site-header">
@@ -7,19 +8,22 @@
         <span>Campus Connect</span>
     </a>
 
+    {# ☰ button that opens the menu on phones (see app.js) #}
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
 
+    {# Menu links. The link of the current page gets the "active" style. #}
     <nav class="main-nav">
         <a href="{{ url_for('home') }}"
            class="{{ 'active' if page == 'home' }}">Home</a>
 
         <a href="{{ url_for('information') }}"
-           class="{{ 'active' if page in ['information', 'circular_detail'] }}">Information</a>
+           class="{{ 'active' if page in ['information'] }}">Information</a>
 
-        <a href="{{ url_for('ask_seniors') }}"
-           class="{{ 'active' if page in ['ask_seniors', 'questions', 'edit_question', 'messages_inbox', 'chat'] }}">Ask Seniors</a>        <a href="{{ url_for('projects') }}"
-           class="{{ 'active' if page in ['projects', 'edit_project', 'add_project'] }}">Projects</a>        <a href="{{ url_for('seniors') }}"
-           class="{{ 'active' if page in ['seniors', 'edit_senior'] }}">Senior Directory</a>
+        <a href="{{ url_for('ask_community') }}"
+           class="{{ 'active' if page in ['ask_community', 'questions', 'edit_question', 'messages_inbox', 'chat'] }}">Ask the Community</a>        <a href="{{ url_for('projects') }}"
+           class="{{ 'active' if page in ['projects', 'edit_project', 'add_project'] }}">Projects</a>        <a href="{{ url_for('profiles') }}"
+           class="{{ 'active' if page in ['profiles', 'edit_profile'] }}">Student Profiles</a>
+        {# Logged in: Admin (admins only), My Account and Log out #}
         {% if session.get('user_id') %}
             {% if is_admin() %}
                 <a href="{{ url_for('admin') }}" class="{{ 'active' if page == 'admin' }}">Admin</a>
@@ -28,6 +32,7 @@
                class="{{ 'active' if page == 'account' }}"
                title="My account">Welcome, {{ session.get('user_name') }}</a>
             <a class="nav-cta" href="{{ url_for('logout') }}">Log out</a>
+        {# Not logged in: Log in and Join the community #}
         {% else %}
             <a class="nav-login {{ 'active' if page == 'login' }}" href="{{ url_for('login') }}">Log in</a>
             <a class="nav-cta" href="{{ url_for('register') }}">Join the community</a>

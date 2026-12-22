@@ -1,25 +1,28 @@
+{# Ask the Community page: post questions, answer them, and start private chats with mentors #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ask Seniors | Campus Connect</title>
+    <title>Ask the Community | Campus Connect</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    {# Styles for the whole website #}
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
+{# Top bar with the menu (templates/_navbar.html) #}
 {% include "_navbar.html" %}
 
-{# Topics students can pick (placement questions go under "Career") #}
+{# Topics a question can have #}
 {% set topics = ["Academics", "College life", "Career", "Projects", "General"] %}
 
-{# Counts for the header #}
+{# Count how many questions already have an answer (for the numbers at the top) #}
 {% set counts = namespace(answered=0) %}
 {% for question in questions %}
     {% if answers_by_question[question.question_id] %}{% set counts.answered = counts.answered + 1 %}{% endif %}
@@ -27,13 +30,13 @@
 
 <main class="page-shell">
 
-    <!-- ===== Header ===== -->
+    {# Page heading with the question numbers #}
     <section class="qa-hero">
         <div>
             <p class="eyebrow">STUDENT-TO-STUDENT HELP</p>
-            <h1>Ask Seniors</h1>
+            <h1>Ask the Community</h1>
             <p class="qa-hero-text">
-                Stuck on exams, projects or placements? Ask once, and seniors who've
+                Stuck on exams, projects or placements? Ask once, and students who've
                 been there will answer.
             </p>
         </div>
@@ -56,14 +59,16 @@
 
     <div class="qa-layout">
 
-        <!-- ===== Left: ask box ===== -->
+        {# Left column: ask a question, private chats and tips #}
         <aside class="qa-side">
 
             {% if session.get('user_id') %}
+            {# Form to post a question (logged in only) #}
             <section class="qa-ask-card">
                 <h2>Ask a question</h2>
-                <p class="muted small">Keep it clear, so seniors can give you a useful answer.</p>
+                <p class="muted small">Keep it clear, so others can give you a useful answer.</p>
 
+                {# Sends the question to the questions() route in app.py #}
                 <form id="questionForm" method="POST" action="{{ url_for('questions') }}">
                     <label class="field">
                         <span>Topic</span>
@@ -91,40 +96,42 @@
                 </form>
             </section>
             {% else %}
+            {# Shown to visitors who are not logged in #}
             <section class="qa-ask-card qa-login-card">
                 <div class="qa-login-icon">?</div>
                 <h2>Have a question?</h2>
-                <p class="muted small">Log in to ask seniors and to answer other students.</p>
+                <p class="muted small">Log in to ask questions and to answer other students.</p>
                 <a class="button button-primary qa-full" href="{{ url_for('login') }}">Log in to ask</a>
                 <a class="qa-text-link" href="{{ url_for('register') }}">New here? Create an account</a>
             </section>
             {% endif %}
 
-            <!-- ===== Private chats ===== -->
+            {# Private chats box with up to 5 mentors who take chats #}
             <section class="qa-chat-card" id="private-chats">
                 <h2>
                     💬 Private chats
                     {% if session.get('user_id') %}
+                        {# Red badge with the number of unread messages #}
                         {% set unread = unread_message_count() %}
                         {% if unread %}<span class="chat-badge" title="Unread messages">{{ unread }}</span>{% endif %}
                     {% endif %}
                 </h2>
-                <p class="muted small">Ask a senior one-to-one. Only the two of you can see the chat.</p>
+                <p class="muted small">Chat one-to-one with a mentor. Only the two of you can see the chat.</p>
 
                 {% if session.get('user_id') %}
-                    <div class="qa-chat-seniors">
-                        {% for senior in chat_seniors[:5] %}
-                            {% set parts = senior.full_name.split() %}
-                            <a class="qa-chat-senior" href="{{ url_for('chat', other_id=senior.user_id) }}">
+                    <div class="qa-chat-mentors">
+                        {% for profile in chat_mentors[:5] %}
+                            {% set parts = profile.full_name.split() %}
+                            <a class="qa-chat-mentor" href="{{ url_for('chat', other_id=profile.user_id) }}">
                                 <span class="chat-avatar">{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else ''))|upper }}</span>
                                 <span>
-                                    <strong>{{ senior.full_name }}</strong>
-                                    <small>{{ senior_topics.get(senior.topic, senior.topic) }} · {{ senior.response_time }}</small>
+                                    <strong>{{ profile.full_name }}</strong>
+                                    <small>{{ profile_topics.get(profile.topic, profile.topic) }} · {{ profile.response_time }}</small>
                                 </span>
                                 <span class="qa-chat-go">Chat →</span>
                             </a>
                         {% else %}
-                            <p class="qa-note">No seniors are taking private chats right now.</p>
+                            <p class="qa-note">No one is taking private chats right now.</p>
                         {% endfor %}
                     </div>
 
@@ -134,6 +141,7 @@
                 {% endif %}
             </section>
 
+            {# Tips for writing a good question #}
             <section class="qa-tips">
                 <h3>Tips for a good question</h3>
                 <ul>
@@ -144,9 +152,10 @@
             </section>
         </aside>
 
-        <!-- ===== Right: questions ===== -->
+        {# Right column: search, filters and the list of questions #}
         <section class="qa-main">
 
+            {# Search box and answered/unanswered filter (they work through app.js) #}
             <div class="qa-toolbar">
                 <label class="field qa-search">
                     <span class="sr-only">Search questions</span>
@@ -162,13 +171,14 @@
                     </select>
                 </label>
 
-                {# Hidden select used by the topic chips and app.js #}
+                {# Hidden topic filter that app.js reads. The topic buttons below set it. #}
                 <select id="questionCategory" class="sr-only" aria-hidden="true" tabindex="-1">
                     <option value="all">All topics</option>
                     {% for topic in topics %}<option value="{{ topic }}">{{ topic }}</option>{% endfor %}
                 </select>
             </div>
 
+            {# Topic buttons #}
             <div class="qa-chips" role="group" aria-label="Filter by topic">
                 <button type="button" class="qa-chip is-active" data-topic="all">All topics</button>
                 {% for topic in topics %}
@@ -180,10 +190,13 @@
 
             <div class="qa-list" id="questionList" aria-live="polite">
 
+                {# One card for each question #}
                 {% for question in questions %}
                     {% set answers = answers_by_question[question.question_id] %}
+                    {# The title and details are saved together; split them here #}
                     {% set parts = question.question_text.split('\n\nDetails:\n', 1) %}
 
+                    {# data-category and data-status are used by the filters #}
                     <article class="question-card qa-card"
                              data-category="{{ question.category }}"
                              data-status="{{ 'answered' if answers else 'open' }}">
@@ -201,6 +214,7 @@
                             <p class="qa-details">{{ parts[1] }}</p>
                         {% endif %}
 
+                        {# Who asked, when, and whether it was edited #}
                         <div class="qa-meta">
                             <span>Asked by <strong class="qa-author">{{ question.author_name or 'a student' }}</strong>{% if question.author_year %} · {{ question.author_year }}{% endif %}</span>
                             {% if question.created_at %}<span>· {{ question.created_at|time_ago }}</span>{% endif %}
@@ -211,6 +225,7 @@
                             {% endif %}
                         </div>
 
+                        {# Edit and Delete, only for the person who asked #}
                         {% if session.get('user_id') and question.user_id == session.get('user_id') %}
                             <div class="owner-actions">
                                 <span class="owner-label">Your question</span>
@@ -218,12 +233,13 @@
                                 <form method="POST"
                                       action="{{ url_for('delete_question', question_id=question.question_id) }}"
                                       onsubmit="return confirm('Delete this question? Its answers will be deleted too.');">
-                                    <input type="hidden" name="next" value="ask_seniors">
+                                    <input type="hidden" name="next" value="ask_community">
                                     <button class="danger" type="submit">Delete</button>
                                 </form>
                             </div>
                         {% endif %}
 
+                        {# Answers, hidden until the student clicks to open them #}
                         <details class="qa-answers">
                             <summary>
                                 {% if answers %}
@@ -233,6 +249,7 @@
                                 {% endif %}
                             </summary>
 
+                            {# One block for each answer #}
                             {% for answer in answers %}
                                 <div class="qa-answer">
                                     <p>{{ answer.answer_text }}</p>
@@ -241,8 +258,9 @@
                                         <span class="qa-answer-author">
                                             <strong>{{ answer.author_name or 'A student' }}</strong>{% if answer.author_year %} · {{ answer.author_year }}{% endif %}
                                         </span>
+                                        {# A "Mentor" badge if the person who answered has a profile #}
                                         {% if answer.author_senior_id %}
-                                            <span class="senior-badge">Senior</span>
+                                            <span class="mentor-badge">Mentor</span>
                                         {% endif %}
                                         {% if answer.created_at %}
                                             <span class="muted small">Answered {{ answer.created_at|time_ago }}</span>
@@ -254,6 +272,7 @@
                                         {% endif %}
                                     </div>
 
+                                    {# Edit form, only for the person who answered #}
                                     {% if session.get('user_id') and answer.user_id == session.get('user_id') %}
                                         <details class="qa-answer-edit">
                                             <summary>Edit your answer</summary>
@@ -268,6 +287,7 @@
                             {% endfor %}
 
                             {% if session.get('user_id') %}
+                                {# Form to post a new answer #}
                                 <form class="qa-answer-form" method="POST"
                                       action="{{ url_for('submit_answer', question_id=question.question_id) }}">
                                     <label class="field">
@@ -288,6 +308,7 @@
 
                 {% endfor %}
 
+                {# Shown when no question matches the search or filters #}
                 <div id="emptyQuestions" class="qa-empty {{ '' if not questions else 'hidden' }}">
                     <strong>No questions found</strong>
                     <span>Try another topic or search, or ask the first question.</span>
@@ -298,14 +319,18 @@
 
 </main>
 
+{# Footer #}
 <footer class="site-footer">
     <span>© 2026 Campus Connect</span>
     <span>Learn together. Grow together.</span>
 </footer>
 
+{# Shared page features from static/app.js (menu, Show/Hide password...) #}
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 <script>
-    // Topic chips: pick a topic, then let app.js do the filtering
+
+    // Topic buttons: highlight the clicked one and pass its topic to the hidden filter,
+    // which app.js uses to show only matching questions
     document.querySelectorAll(".qa-chip").forEach(function (chip) {
         chip.addEventListener("click", function () {
             document.querySelectorAll(".qa-chip").forEach(function (c) { c.classList.remove("is-active"); });

@@ -1,3 +1,4 @@
+{# Log in page #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,9 +8,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {# Styles for the whole website #}
     <link rel="stylesheet"
       href="{{ url_for('static', filename='style.css') }}">
 
+    {# Styles used only on this page #}
     <style>
         .login-layout {
             min-height: calc(100vh - 145px);
@@ -56,6 +59,7 @@
             gap: 18px;
         }
 
+        /* Email and password boxes */
         .login-form .field input {
             height: 48px;
             width: 100%;
@@ -96,6 +100,7 @@
             font-size: 13px;
         }
 
+        /* Error message (shown only when there is an error) */
         .login-message {
             color: var(--blue);
             font-size: 13px;
@@ -103,6 +108,7 @@
             display: none;
         }
 
+        /* Less padding on small phones */
         @media (max-width: 520px) {
             .login-card {
                 padding: 27px 22px;
@@ -113,11 +119,12 @@
 
 <body>
 
+    {# Top bar with the menu (templates/_navbar.html) #}
     {% include "_navbar.html" %}
 
-    <!-- Login section -->
     <main class="page-shell login-layout">
 
+        {# The login box #}
         <section class="login-card">
 
             <div class="login-icon">↗</div>
@@ -127,13 +134,14 @@
             <h1>Welcome to Campus Connect</h1>
 
             <p class="login-description">
-                Sign in to connect with your seniors, explore resources
+                Sign in to connect with other students, explore resources
                 and become a part of your campus community.
             </p>
 
+            {# Sends the email and password to the login() route in app.py #}
             <form class="login-form" id="loginForm"
                 action="{{ url_for('login') }}" method="POST">
-        
+
                 <label class="field">
                     <span>College Email</span>
                     <input
@@ -147,6 +155,7 @@
 
                 <label class="field">
                     <span>Password</span>
+                    {# Password box with a Show/Hide button (works through app.js) #}
                     <div class="password-box">
                         <input
                             type="password"
@@ -163,6 +172,7 @@
                     Login <span>→</span>
                 </button>
 
+                {# Shows the error from app.py, e.g. a wrong password #}
                 {% if error %}
                     <p class="login-message"
                         style="display:block; color:#c0392b;">
@@ -172,6 +182,7 @@
 
             </form>
 
+            {# Link for new users #}
             <p class="login-bottom">
     New to Campus Connect?
     <a href="{{ url_for('register') }}">Create an account</a>
@@ -183,12 +194,13 @@
 
     </main>
 
-    <!-- Footer -->
+    {# Footer #}
     <footer class="site-footer">
         <span>© 2026 Campus Connect</span>
         <span>Built by students, for students.</span>
     </footer>
 
+    {# Shared page features from static/app.js (menu, Show/Hide password...) #}
     <script src="{{ url_for('static', filename='app.js') }}"></script>
 
 </body>
