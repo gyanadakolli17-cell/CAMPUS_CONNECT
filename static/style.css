@@ -422,3 +422,14 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
     border-radius: 10px;
     background: #fff;
 }
+.chat-picked img {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.chat-picked img[hidden] {
+    display: none;
+}
