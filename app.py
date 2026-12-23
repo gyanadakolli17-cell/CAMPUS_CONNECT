@@ -2385,6 +2385,15 @@ def rename_old_project_categories():
 # Run it when the app starts
 rename_old_project_categories()
 
+# Tiny page for an uptime checker. Visiting it every few minutes keeps the
+# free Render server awake, and the database query keeps Supabase active too.
+@app.route("/health")
+def health():
+    conn = get_db_connection()
+    conn.execute("SELECT 1")
+    conn.close()
+    return "ok"
+
 # Start the app on your computer with: python app.py
 if __name__ == "__main__":
     app.run(debug=True)
