@@ -4,7 +4,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
-from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_file
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, send_file, g, has_request_context
 import sqlite3
 from pathlib import Path
 import psycopg
@@ -73,15 +73,59 @@ BASE_DIR = Path(__file__).resolve().parent
 # Empty on your own computer, where SQLite is used instead.
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
+# Browsers keep style.css and app.js for a day instead of downloading them on every page
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=1)
+
+# Adds ?v=<time the file last changed> to links to static files,
+# so after an update browsers fetch the new version straight away
+@app.url_defaults
+def add_static_version(endpoint, values):
+    if endpoint == "static" and "filename" in values:
+        file = BASE_DIR / "static" / values["filename"]
+        if file.exists():
+            values["v"] = int(file.stat().st_mtime)
+
+# Live site: a pool keeps a few database connections open and reuses them.
+# Opening a new connection to Supabase takes 2-3 seconds, so reusing them
+# makes every page much faster.
+db_pool = None
+if DATABASE_URL:
+    from psycopg_pool import ConnectionPool
+    db_pool = ConnectionPool(
+        DATABASE_URL,
+        min_size=1,
+        max_size=4,
+        # prepare_threshold=None keeps it working with Supabase's connection pooler
+        kwargs={"row_factory": dict_row, "prepare_threshold": None},
+        # Checks that a connection still works before handing it out
+        check=ConnectionPool.check_connection,
+        # Closes connections that were not used for 5 minutes
+        max_idle=300,
+    )
+
+# A connection from the pool. It works like a normal connection,
+# but close() gives it back to the pool instead of closing it.
+class PooledConnection:
+    def __init__(self):
+        self._conn = db_pool.getconn()
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def close(self):
+        if self._conn is not None:
+            db_pool.putconn(self._conn)
+            self._conn = None
+
 # Opens a connection to the database.
 # Rows can be read by column name, e.g. row["email"].
 def get_db_connection():
-    if DATABASE_URL:
-        # Live site: PostgreSQL
-        conn = psycopg.connect(
-            DATABASE_URL,
-            row_factory=dict_row
-        )
+    if db_pool:
+        # Live site: PostgreSQL, using a connection from the pool
+        conn = PooledConnection()
+        # Remember it, so it goes back to the pool even if a page forgets close()
+        if has_request_context():
+            g.setdefault("db_connections", []).append(conn)
         return conn
     # Your computer: the SQLite file next to this script
     DB_PATH = BASE_DIR / "campus_connect.db"
@@ -91,6 +135,12 @@ def get_db_connection():
     # Needed in SQLite so ON DELETE CASCADE works
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+# After every page: give back any connection the page did not close
+@app.teardown_request
+def return_db_connections(error=None):
+    for conn in g.pop("db_connections", []):
+        conn.close()
 
 # Runs a query that uses ? for its values.
 # PostgreSQL uses %s instead of ?, so they are swapped there.
@@ -1728,8 +1778,11 @@ def chat_file(message_id):
         BytesIO(file["file_data"]),
         mimetype=IMAGE_TYPES.get(Path(name).suffix, "application/octet-stream"),
         as_attachment=not is_image(name),
-        download_name=name
+        download_name=name,
+        max_age=0
     )
+    # Private files: never kept by the browser or any cache on the way
+    response.headers["Cache-Control"] = "private, no-store"
     # Stop the browser from treating a file as a web page
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
