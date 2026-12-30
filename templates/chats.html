@@ -480,13 +480,21 @@
                         thread.insertBefore(bubble, latest);
                         lastId = m.id;
                     });
-                    if (messages.length) scrollDown();
+                    if (messages.length) {
+                        scrollDown();
+                        // They were just marked as read, so update the count in the browser tab
+                        if (window.updateUnreadCount) window.updateUnreadCount();
+                    }
                     markSeen(data.seen_up_to);
                 })
                 .catch(function () {});
         }
         // Check every 5 seconds
         setInterval(checkForNew, 5000);
+        // Coming back to this tab: check for new messages straight away
+        document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) checkForNew();
+        });
     })();
 </script>
 

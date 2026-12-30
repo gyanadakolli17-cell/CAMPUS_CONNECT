@@ -1803,23 +1803,31 @@ def chat_file(message_id):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
+# Number of unread chat messages for the logged-in student (0 when logged out)
+def unread_message_count():
+    user_id = session.get("user_id")
+    if not user_id:
+        return 0
+    conn = get_db_connection()
+    row = execute_query(
+        conn,
+        "SELECT COUNT(*) AS n FROM Messages WHERE recipient_id = ? AND read_at IS NULL",
+        (user_id,)
+    ).fetchone()
+    conn.close()
+    return row["n"]
+
+# The unread count as JSON. Every page asks for it every 20 seconds (see static/app.js)
+# to show it in the browser tab, e.g. "(2) Campus Connect".
+@app.route("/messages/unread")
+def unread_count():
+    if not session.get("user_id"):
+        return jsonify(count=0), 401
+    return jsonify(count=unread_message_count())
+
 # Values and functions the HTML pages can use, e.g. {{ unread_message_count() }}
 @app.context_processor
 def chat_helpers():
-    # Number of unread messages for the logged-in student (shown in the menu)
-    def unread_message_count():
-        user_id = session.get("user_id")
-        if not user_id:
-            return 0
-        conn = get_db_connection()
-        row = execute_query(
-            conn,
-            "SELECT COUNT(*) AS n FROM Messages WHERE recipient_id = ? AND read_at IS NULL",
-            (user_id,)
-        ).fetchone()
-        conn.close()
-        return row["n"]
-
     return {
         "unread_message_count": unread_message_count,
         "is_image": is_image,

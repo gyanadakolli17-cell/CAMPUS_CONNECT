@@ -283,6 +283,30 @@ document.addEventListener("DOMContentLoaded", () => {
     profileTopic.addEventListener("change", applyFilters);
     applyFilters();
   }
+
+  // Unread messages in the browser tab, e.g. "(2) Campus Connect".
+  // Only for logged-in students: their top bar has data-unread-url.
+  // Checks every 20 seconds, also while the tab is in the background.
+  const unreadUrl = document.querySelector(".site-header")?.dataset.unreadUrl;
+
+  if (unreadUrl) {
+    const pageTitle = document.title;
+
+    const updateUnreadCount = () => {
+      fetch(unreadUrl)
+        // Logged out (e.g. after 2 hours): count 0, so the plain title comes back
+        .then((response) => (response.ok ? response.json() : { count: 0 }))
+        .then((data) => {
+          document.title = data.count ? `(${data.count}) ${pageTitle}` : pageTitle;
+        })
+        .catch(() => {});
+    };
+
+    updateUnreadCount();
+    setInterval(updateUnreadCount, 20000);
+    // The chat page calls this straight after new messages are read
+    window.updateUnreadCount = updateUnreadCount;
+  }
 });
 
 // Show / Hide button inside password boxes

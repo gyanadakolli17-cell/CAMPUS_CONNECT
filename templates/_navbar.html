@@ -2,7 +2,8 @@
    `page` is the current page, used to highlight its menu link. #}
 {% set page = request.endpoint %}
 
-<header class="site-header">
+{# Logged in: data-unread-url lets app.js show the number of unread messages in the browser tab #}
+<header class="site-header" {% if session.get('user_id') %}data-unread-url="{{ url_for('unread_count') }}"{% endif %}>
     <a class="brand" href="{{ url_for('home') }}" aria-label="Campus Connect home">
         <span class="brand-mark">CC</span>
         <span>Campus Connect</span>
