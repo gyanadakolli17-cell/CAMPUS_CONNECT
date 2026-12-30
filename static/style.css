@@ -512,3 +512,81 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
     font-size: 11.5px;
     font-weight: 700;
 }
+
+/* Magnifier button in the chat header, for searching the chat */
+.chat-search-toggle {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.chat-search-toggle:hover,
+.chat-search-toggle[aria-expanded="true"] {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+/* Search bar under the chat header */
+.chat-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+}
+
+.chat-search[hidden] {
+    display: none;
+}
+
+.chat-search input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #dfe4ed;
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+}
+
+.chat-search input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px #365bea18;
+}
+
+/* Hide the browser's own clear button: the ✕ next to the box already closes the search */
+.chat-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.chat-search-count {
+    color: var(--muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+/* ✕ button that closes the search */
+.chat-search button {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Messages and date dividers hidden by the search */
+.chat-bubble[hidden],
+.chat-day[hidden] {
+    display: none;
+}

@@ -84,7 +84,20 @@
                             <p>Student</p>
                         {% endif %}
                     </div>
+                    {# Magnifier button that opens the search bar below #}
+                    <button type="button" class="chat-search-toggle" id="chatSearchToggle"
+                            aria-label="Search this chat" aria-expanded="false" aria-controls="chatSearch">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    </button>
                 </header>
+
+                {# Search bar, hidden until the magnifier button is clicked #}
+                <div class="chat-search" id="chatSearch" hidden>
+                    <label class="sr-only" for="chatSearchInput">Search this chat</label>
+                    <input type="search" id="chatSearchInput" placeholder="Search this chat..." autocomplete="off">
+                    <span class="chat-search-count" id="chatSearchCount" aria-live="polite"></span>
+                    <button type="button" id="chatSearchClose" aria-label="Close search">✕</button>
+                </div>
 
                 {# All messages. data-poll-url and data-last-id are used by the script below to fetch new messages. #}
                 <div class="chat-thread" id="chatThread"
@@ -278,6 +291,74 @@
         // Dividers for the messages already on the page
         thread.querySelectorAll(".chat-bubble").forEach(function (bubble) {
             addDayDivider(bubble.dataset.time, bubble);
+        });
+
+        // Search in this chat: only the messages that contain the typed words stay visible.
+        // A date divider stays only if its day still has a matching message.
+        var searchBar = document.getElementById("chatSearch");
+        var searchInput = document.getElementById("chatSearchInput");
+        var searchCount = document.getElementById("chatSearchCount");
+        var searchToggle = document.getElementById("chatSearchToggle");
+
+        function applySearch() {
+            var query = searchInput.value.trim().toLowerCase();
+            var found = 0;
+            var divider = null;      // the date divider above the current message
+            var dayHasMatch = false;
+
+            // Go through the chat from top to bottom
+            Array.prototype.forEach.call(thread.children, function (el) {
+                if (el.classList.contains("chat-day")) {
+                    // A new day starts: hide the previous day's divider if nothing matched there
+                    if (divider) divider.hidden = !dayHasMatch;
+                    divider = el;
+                    dayHasMatch = false;
+                } else if (el.classList.contains("chat-bubble")) {
+                    // The message text, plus the name of any attached file (for pictures it's the alt text)
+                    var words = "";
+                    el.querySelectorAll(".chat-text, .chat-file").forEach(function (part) {
+                        var img = part.querySelector("img");
+                        words += " " + (img ? img.alt : part.textContent);
+                    });
+                    var match = !query || words.toLowerCase().includes(query);
+                    el.hidden = !match;
+                    if (match) {
+                        found++;
+                        dayHasMatch = true;
+                    }
+                }
+            });
+            // The last day
+            if (divider) divider.hidden = !dayHasMatch;
+
+            // e.g. "3 messages found" (nothing is shown while the box is empty)
+            if (!query) searchCount.textContent = "";
+            else if (found === 0) searchCount.textContent = "No messages found";
+            else searchCount.textContent = found + (found === 1 ? " message found" : " messages found");
+            scrollDown();
+        }
+
+        // Open or close the search bar. Closing clears the search, so every message shows again.
+        function setSearchOpen(open) {
+            searchBar.hidden = !open;
+            searchToggle.setAttribute("aria-expanded", String(open));
+            if (open) {
+                searchInput.focus();
+            } else {
+                searchInput.value = "";
+                applySearch();
+                // Put the keyboard focus back on the magnifier button
+                searchToggle.focus({ preventScroll: true });
+            }
+        }
+
+        searchToggle.addEventListener("click", function () { setSearchOpen(searchBar.hidden); });
+        document.getElementById("chatSearchClose").addEventListener("click", function () { setSearchOpen(false); });
+        // Search while typing
+        searchInput.addEventListener("input", applySearch);
+        // Esc closes the search
+        searchInput.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") setSearchOpen(false);
         });
 
         // Scroll to the newest message
@@ -484,6 +565,8 @@
                         scrollDown();
                         // They were just marked as read, so update the count in the browser tab
                         if (window.updateUnreadCount) window.updateUnreadCount();
+                        // While searching, new messages follow the search too
+                        if (searchInput.value.trim()) applySearch();
                     }
                     markSeen(data.seen_up_to);
                 })
