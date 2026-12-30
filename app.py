@@ -287,6 +287,29 @@ def create_tables():
         )
     """)
 
+    # Students who blocked someone in a private chat.
+    # While either of two students has blocked the other, neither can send messages in their chat.
+    conn.execute(f"""
+        CREATE TABLE IF NOT EXISTS Blocks (
+            blocker_id {fk_id_type} NOT NULL,
+            blocked_id {fk_id_type} NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (blocker_id, blocked_id)
+        )
+    """)
+
+    # Reports about a student, sent from a private chat. Only the admin sees them.
+    conn.execute(f"""
+        CREATE TABLE IF NOT EXISTS Reports (
+            report_id {id_type},
+            reporter_id {fk_id_type} NOT NULL,
+            reported_id {fk_id_type} NOT NULL,
+            reason TEXT NOT NULL,
+            details TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     # Columns added after the first version, so older databases get them too.
     # user_id = the account that created the row
     for table in ("Questions", "Projects", "Seniors", "Answers"):
@@ -1720,6 +1743,17 @@ MESSAGE_MAX_LENGTH = 1000
 # Mentors with this availability can't be sent a new chat
 PROFILE_CLOSED = "Not taking questions right now"
 
+# Reasons a student can pick when reporting someone in a private chat
+REPORT_REASONS = [
+    "Rude or bullying messages",
+    "Spam or advertising",
+    "Inappropriate content",
+    "Pretending to be someone else",
+    "Something else",
+]
+# Longest "What happened?" text in a report, in characters
+REPORT_DETAILS_MAX = 500
+
 # Largest file that can be sent in a chat
 MAX_FILE_MB = 5
 # Flask refuses any upload bigger than this (a little extra for the message text)
@@ -1846,6 +1880,19 @@ def chat_exists(conn, user_id, other_id):
         (user_id, other_id, other_id, user_id)
     ).fetchone() is not None
 
+# Who has blocked whom between two students.
+# Gives two True/False values: (you blocked them, they blocked you)
+def block_status(conn, user_id, other_id):
+    rows = execute_query(
+        conn,
+        """SELECT blocker_id FROM Blocks
+        WHERE (blocker_id = ? AND blocked_id = ?)
+           OR (blocker_id = ? AND blocked_id = ?)""",
+        (user_id, other_id, other_id, user_id)
+    ).fetchall()
+    blockers = {row["blocker_id"] for row in rows}
+    return user_id in blockers, other_id in blockers
+
 # True if this person is a mentor who is open to questions
 def is_open_mentor(conn, other_id):
     return execute_query(
@@ -1938,6 +1985,9 @@ def chat(other_id):
         conn.close()
         return "You can't message this person.", 404
 
+    # Has one of you blocked the other?
+    i_blocked, they_blocked = block_status(conn, user_id, other_id)
+
     error = None
 
     if request.method == "POST":
@@ -1945,7 +1995,10 @@ def chat(other_id):
         # Check the message and the attached file
         file_name, file_data, error = read_chat_file(request.files.get("file"))
 
-        if error:
+        if i_blocked or they_blocked:
+            # Nobody can send messages while one of you has blocked the other
+            error = "You can't send messages in this chat."
+        elif error:
             pass
         elif not body and not file_name:
             error = "Type a message or attach a file first."
@@ -2009,7 +2062,13 @@ def chat(other_id):
         error=error,
         # Keep the typed message when there was an error
         draft=request.form.get("body", "") if error else "",
-        topics=PROFILE_TOPICS
+        topics=PROFILE_TOPICS,
+        # Block and report
+        i_blocked=i_blocked,
+        they_blocked=they_blocked,
+        report_reasons=REPORT_REASONS,
+        # Shows "Thanks. Your report was sent" after reporting
+        reported=request.args.get("reported")
     ), (400 if error else 200)
 
 # Edit a message you sent
@@ -2033,6 +2092,12 @@ def edit_message(message_id):
     if message is None:
         conn.close()
         return "Message not found, or you are not allowed to edit it.", 404
+
+    # No editing while one of you has blocked the other,
+    # so a blocked student can't turn old messages into new ones
+    if any(block_status(conn, user_id, message["recipient_id"])):
+        conn.close()
+        return "You can't edit messages in this chat.", 403
 
     if not body or len(body) > MESSAGE_MAX_LENGTH:
         conn.close()
@@ -2080,6 +2145,88 @@ def delete_message(message_id):
     conn.close()
 
     return redirect(url_for("chat", other_id=message["recipient_id"]))
+
+# Block or unblock the other student in a chat.
+# The form sends action=block or action=unblock.
+@app.route("/messages/<int:other_id>/block", methods=["POST"])
+def block_user(other_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if other_id == user_id:
+        return redirect(url_for("messages_inbox"))
+
+    conn = get_db_connection()
+
+    other = execute_query(
+        conn, "SELECT user_id FROM Users WHERE user_id = ?", (other_id,)
+    ).fetchone()
+    if other is None:
+        conn.close()
+        return "Student not found.", 404
+
+    if request.form.get("action") == "unblock":
+        execute_query(
+            conn,
+            "DELETE FROM Blocks WHERE blocker_id = ? AND blocked_id = ?",
+            (user_id, other_id)
+        )
+    else:
+        # Save the block (nothing happens if it is already saved)
+        execute_query(
+            conn,
+            "INSERT INTO Blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+            (user_id, other_id)
+        )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("chat", other_id=other_id))
+
+# Report the other student in a chat to the admin.
+# The admin sees the reason and details, but can't read the chat.
+@app.route("/messages/<int:other_id>/report", methods=["POST"])
+def report_user(other_id):
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    reason = request.form.get("reason", "")
+    details = request.form.get("details", "").strip()
+
+    conn = get_db_connection()
+
+    # You can only report someone you have chatted with
+    if other_id == user_id or not chat_exists(conn, user_id, other_id):
+        conn.close()
+        return "You can only report someone you have chatted with.", 404
+
+    if reason not in REPORT_REASONS or len(details) > REPORT_DETAILS_MAX:
+        conn.close()
+        return f"Please pick a reason. Details can be at most {REPORT_DETAILS_MAX} characters.", 400
+
+    execute_query(
+        conn,
+        "INSERT INTO Reports (reporter_id, reported_id, reason, details) VALUES (?, ?, ?, ?)",
+        (user_id, other_id, reason, details)
+    )
+
+    # "Also block them" was ticked
+    if request.form.get("also_block"):
+        execute_query(
+            conn,
+            "INSERT INTO Blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+            (user_id, other_id)
+        )
+
+    conn.commit()
+    conn.close()
+
+    # ?reported=1 shows a thank-you note on the chat page
+    return redirect(url_for("chat", other_id=other_id, reported=1))
 
 # New messages in a chat, as JSON.
 # An open chat asks for this every few seconds, with ?after=<last message id>.
@@ -2334,7 +2481,19 @@ def admin():
             WHERE question_id NOT IN (SELECT question_id FROM Answers)"""
         )),
         ("Projects", count("SELECT COUNT(*) AS n FROM Projects")),
+        ("Reports", count("SELECT COUNT(*) AS n FROM Reports")),
     ]
+
+    # Reports from private chats, newest first, with both students' names
+    reports = conn.execute(
+        """SELECT r.report_id AS id, r.reason, r.details, r.created_at,
+               reporter.full_name AS reporter_name,
+               reported.full_name AS reported_name, reported.email AS reported_email
+        FROM Reports r
+        LEFT JOIN Users reporter ON reporter.user_id = r.reporter_id
+        LEFT JOIN Users reported ON reported.user_id = r.reported_id
+        ORDER BY r.report_id DESC"""
+    ).fetchall()
 
     questions = conn.execute(
         """SELECT q.question_id AS id, q.question_text AS text, u.full_name AS author
@@ -2369,6 +2528,7 @@ def admin():
             ("project", "Projects", projects),
         ],
         editing=editing,
+        reports=reports,
         error=request.args.get("error")
     )
 
@@ -2444,6 +2604,7 @@ def admin_delete(kind, item_id):
         "question": "DELETE FROM Questions WHERE question_id = ?",
         "answer": "DELETE FROM Answers WHERE answer_id = ?",
         "project": "DELETE FROM Projects WHERE project_id = ?",
+        "report": "DELETE FROM Reports WHERE report_id = ?",
     }
     if kind not in queries:
         return "Not found.", 404

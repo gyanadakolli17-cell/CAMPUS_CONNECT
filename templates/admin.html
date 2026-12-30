@@ -28,10 +28,11 @@
 {% include "_navbar.html" %}
 
 {# Delete button for one item. It asks "Are you sure?" first. #}
-{% macro delete_button(kind, id) %}
+{# label changes the button text, e.g. "Dismiss" for reports #}
+{% macro delete_button(kind, id, label="Delete") %}
   <form method="POST" action="{{ url_for('admin_delete', kind=kind, item_id=id) }}"
         onsubmit="return confirm('Delete this {{ kind }}? This cannot be undone.')">
-    <button class="button admin-delete" type="submit">Delete</button>
+    <button class="button admin-delete" type="submit">{{ label }}</button>
   </form>
 {% endmacro %}
 
@@ -48,6 +49,27 @@
       <div class="qa-stat"><strong>{{ number }}</strong><span>{{ name }}</span></div>
     {% endfor %}
   </div>
+
+  {# Reports about students, sent from private chats. It opens by itself when there are any.
+     The admin can't read the chats, so each report shows only what the student wrote.
+     Dismiss removes the report. #}
+  <details class="project-interest" {{ 'open' if reports }}>
+    <summary>Reports ({{ reports|length }})</summary>
+    {% for report in reports %}
+      <div class="admin-row">
+        <p>
+          <strong>{{ report.reporter_name or 'Unknown' }}</strong> reported
+          <strong>{{ report.reported_name or 'Unknown' }}</strong>
+          {% if report.reported_email %}<span class="muted">({{ report.reported_email }})</span>{% endif %}<br>
+          {{ report.reason }}{% if report.details %}: "{{ report.details }}"{% endif %}<br>
+          <span class="muted">{{ report.created_at|time_ago }}</span>
+        </p>
+        <div class="admin-actions">{{ delete_button('report', report.id, 'Dismiss') }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No reports.</p>
+    {% endfor %}
+  </details>
 
   {# Form to add a new card, or to edit one (page opened with ?edit=<card id>) #}
   <section class="project-interest">

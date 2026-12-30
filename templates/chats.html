@@ -72,6 +72,9 @@
 
             {# A chat is open #}
             {% if other %}
+                {# First name, e.g. "Neha", and whether one of you has blocked the other #}
+                {% set first_name = (other.full_name.split() or ['them'])[0] %}
+                {% set blocked = i_blocked or they_blocked %}
                 {# Name of the person you are chatting with #}
                 <header class="chat-head">
                     <a class="chat-back" href="{{ url_for('messages_inbox') }}" aria-label="Back to chats">←</a>
@@ -89,6 +92,23 @@
                             aria-label="Search this chat" aria-expanded="false" aria-controls="chatSearch">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                     </button>
+
+                    {# ⋯ menu: block or unblock, and report #}
+                    <details class="chat-more">
+                        <summary aria-label="More options">⋯</summary>
+                        <div class="chat-more-menu">
+                            {# Blocking asks "Are you sure?" first (data-confirm, see the script below) #}
+                            <form method="POST" action="{{ url_for('block_user', other_id=other.user_id) }}"
+                                  {% if not i_blocked %}data-confirm="Block {{ first_name }}? Neither of you will be able to send messages in this chat."{% endif %}>
+                                <input type="hidden" name="action" value="{{ 'unblock' if i_blocked else 'block' }}">
+                                <button type="submit"{% if not i_blocked %} class="is-danger"{% endif %}>{{ 'Unblock' if i_blocked else 'Block' }} {{ first_name }}</button>
+                            </form>
+                            {# Report is only possible once you have chatted #}
+                            {% if thread %}
+                                <button type="button" class="is-danger" id="chatReportOpen">Report {{ first_name }}</button>
+                            {% endif %}
+                        </div>
+                    </details>
                 </header>
 
                 {# Search bar, hidden until the magnifier button is clicked #}
@@ -129,10 +149,11 @@
                                 {% if mine %} · <span class="chat-tick {{ 'is-seen' if message.read_at }}">{{ '✓✓ Seen' if message.read_at else '✓ Sent' }}</span>{% endif -%}
                             </time>
 
-                            {# Edit and Delete for your own messages (only text can be edited) #}
+                            {# Edit and Delete for your own messages.
+                               Only text can be edited, and not while the chat is blocked. #}
                             {% if mine %}
                                 <div class="chat-msg-actions">
-                                    {% if message.body %}
+                                    {% if message.body and not blocked %}
                                     <details class="chat-msg-edit">
                                         <summary>Edit</summary>
                                         <form method="POST" action="{{ url_for('edit_message', message_id=message.message_id) }}">
@@ -162,6 +183,24 @@
                     <p class="chat-error" role="alert">{{ error }}</p>
                 {% endif %}
 
+                {# Shown after sending a report #}
+                {% if reported %}
+                    <p class="chat-note" role="status">Thanks. Your report was sent to the admin.</p>
+                {% endif %}
+
+                {# Blocked chat: a note instead of the message box #}
+                {% if i_blocked %}
+                    <div class="chat-closed">
+                        You blocked {{ first_name }}. Neither of you can send messages in this chat.
+                        <form method="POST" action="{{ url_for('block_user', other_id=other.user_id) }}">
+                            <input type="hidden" name="action" value="unblock">
+                            <button type="submit">Unblock</button>
+                        </form>
+                    </div>
+                {% elif they_blocked %}
+                    <div class="chat-closed">You can't send messages in this chat.</div>
+                {% else %}
+
                 {# Preview of the file you attached, before sending #}
                 <div class="chat-picked" id="chatPicked" hidden>
                     <img id="chatPickedImg" alt="Preview of the image you attached" hidden>
@@ -183,6 +222,40 @@
                               placeholder="Write a message...">{{ draft }}</textarea>
                     <button class="button button-primary" type="submit">Send</button>
                 </form>
+                {% endif %}
+
+                {# Report form (a popup), opened from the ⋯ menu.
+                   The admin sees the reason and what you write, not the chat. #}
+                {% if thread %}
+                <dialog class="chat-report" id="chatReport" aria-labelledby="chatReportTitle">
+                    <form method="POST" action="{{ url_for('report_user', other_id=other.user_id) }}">
+                        <h2 id="chatReportTitle">Report {{ first_name }}</h2>
+                        <p class="muted small">The admin will see your reason and what you write here. They can't read your chat.</p>
+                        <label class="chat-report-field">
+                            <span>Reason</span>
+                            <select name="reason" required>
+                                <option value="">Choose a reason...</option>
+                                {% for reason in report_reasons %}
+                                    <option>{{ reason }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="chat-report-field">
+                            <span>What happened? (optional)</span>
+                            <textarea name="details" rows="3" maxlength="500"></textarea>
+                        </label>
+                        {% if not i_blocked %}
+                            <label class="chat-report-check">
+                                <input type="checkbox" name="also_block" value="1"> Also block {{ first_name }}
+                            </label>
+                        {% endif %}
+                        <div class="chat-report-actions">
+                            <button type="button" class="button button-light" id="chatReportCancel">Cancel</button>
+                            <button type="submit" class="button button-primary">Send report</button>
+                        </div>
+                    </form>
+                </dialog>
+                {% endif %}
 
             {% else %}
                 {# No chat open: list of mentors you can start a chat with #}
@@ -365,8 +438,119 @@
         function scrollDown() { thread.scrollTop = thread.scrollHeight; }
         scrollDown();
 
+        // Change "✓ Sent" to "✓✓ Seen" on your messages the other student has read
+        function markSeen(lastSeenId) {
+            thread.querySelectorAll(".chat-bubble.is-mine").forEach(function (bubble) {
+                var tick = bubble.querySelector(".chat-tick");
+                if (tick && Number(bubble.dataset.id) <= lastSeenId) {
+                    tick.textContent = "✓✓ Seen";
+                    tick.classList.add("is-seen");
+                }
+            });
+        }
+
+        // Ask the server for new messages and add them to the chat.
+        // Skipped while the tab is hidden.
+        function checkForNew() {
+            if (document.hidden) return;
+            fetch(thread.dataset.pollUrl + "?after=" + lastId)
+                .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
+                .then(function (data) {
+                    var messages = data.messages;
+                    messages.forEach(function (m) {
+                        var empty = document.getElementById("chatEmpty");
+                        if (empty) empty.remove();
+
+                        var bubble = document.createElement("div");
+                        bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
+                        // Message number, used for the "Seen" ticks
+                        bubble.dataset.id = m.id;
+                        if (m.file_name) {
+                            var link = document.createElement("a");
+                            link.className = "chat-file";
+                            link.href = m.file_url;
+                            link.target = "_blank";
+                            link.rel = "noopener";
+                            if (m.is_image) {
+                                var img = document.createElement("img");
+                                img.src = m.file_url;
+                                img.alt = m.file_name;
+                                link.appendChild(img);
+                            } else {
+                                link.textContent = "📎 " + m.file_name;
+                            }
+                            bubble.appendChild(link);
+                        }
+                        if (m.body) {
+                            var text = document.createElement("span");
+                            text.className = "chat-text";
+                            text.textContent = m.body;
+                            // Make any links in the new message clickable
+                            linkify(text);
+                            bubble.appendChild(text);
+                        }
+                        var time = document.createElement("time");
+                        time.textContent = m.time;
+                        // Your own message starts as "✓ Sent"
+                        if (m.mine) {
+                            var tick = document.createElement("span");
+                            tick.className = "chat-tick";
+                            tick.textContent = "✓ Sent";
+                            time.append(" · ", tick);
+                        }
+                        bubble.appendChild(time);
+                        // A "Today" divider first, if this is the first message of a new day
+                        addDayDivider(m.sent_at, latest);
+                        thread.insertBefore(bubble, latest);
+                        lastId = m.id;
+                    });
+                    if (messages.length) {
+                        scrollDown();
+                        // They were just marked as read, so update the count in the browser tab
+                        if (window.updateUnreadCount) window.updateUnreadCount();
+                        // While searching, new messages follow the search too
+                        if (searchInput.value.trim()) applySearch();
+                    }
+                    markSeen(data.seen_up_to);
+                })
+                .catch(function () {});
+        }
+        // Check every 5 seconds
+        setInterval(checkForNew, 5000);
+        // Coming back to this tab: check for new messages straight away
+        document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) checkForNew();
+        });
+
+        // ⋯ menu in the header: close it when clicking anywhere else
+        var moreMenu = document.querySelector(".chat-more");
+        document.addEventListener("click", function (e) {
+            if (moreMenu.open && !moreMenu.contains(e.target)) moreMenu.open = false;
+        });
+
+        // Forms that ask "Are you sure?" before sending (the question is in data-confirm)
+        document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+            form.addEventListener("submit", function (e) {
+                if (!confirm(form.dataset.confirm)) e.preventDefault();
+            });
+        });
+
+        // Report: the ⋯ menu opens the report form, Cancel closes it
+        var reportForm = document.getElementById("chatReport");
+        if (reportForm) {
+            document.getElementById("chatReportOpen").addEventListener("click", function () {
+                moreMenu.open = false;
+                reportForm.showModal();
+            });
+            document.getElementById("chatReportCancel").addEventListener("click", function () {
+                reportForm.close();
+            });
+        }
+
         var box = document.getElementById("chatBody");
         var fileInput = document.getElementById("chatFile");
+        // Everything below is for the message box, which isn't there in a blocked chat
+        if (!box) return;
         // Enter sends the message, Shift + Enter adds a new line
         box.addEventListener("keydown", function (e) {
             if (e.key === "Enter" && !e.shiftKey && (box.value.trim() || fileInput.files.length)) {
@@ -493,90 +677,6 @@
             sendBtn.disabled = false;
             sendBtn.textContent = "Send";
             showPicked();
-        });
-
-        // Change "✓ Sent" to "✓✓ Seen" on your messages the other student has read
-        function markSeen(lastSeenId) {
-            thread.querySelectorAll(".chat-bubble.is-mine").forEach(function (bubble) {
-                var tick = bubble.querySelector(".chat-tick");
-                if (tick && Number(bubble.dataset.id) <= lastSeenId) {
-                    tick.textContent = "✓✓ Seen";
-                    tick.classList.add("is-seen");
-                }
-            });
-        }
-
-        // Ask the server for new messages and add them to the chat.
-        // Skipped while the tab is hidden.
-        function checkForNew() {
-            if (document.hidden) return;
-            fetch(thread.dataset.pollUrl + "?after=" + lastId)
-                .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
-                .then(function (data) {
-                    var messages = data.messages;
-                    messages.forEach(function (m) {
-                        var empty = document.getElementById("chatEmpty");
-                        if (empty) empty.remove();
-
-                        var bubble = document.createElement("div");
-                        bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
-                        // Message number, used for the "Seen" ticks
-                        bubble.dataset.id = m.id;
-                        if (m.file_name) {
-                            var link = document.createElement("a");
-                            link.className = "chat-file";
-                            link.href = m.file_url;
-                            link.target = "_blank";
-                            link.rel = "noopener";
-                            if (m.is_image) {
-                                var img = document.createElement("img");
-                                img.src = m.file_url;
-                                img.alt = m.file_name;
-                                link.appendChild(img);
-                            } else {
-                                link.textContent = "📎 " + m.file_name;
-                            }
-                            bubble.appendChild(link);
-                        }
-                        if (m.body) {
-                            var text = document.createElement("span");
-                            text.className = "chat-text";
-                            text.textContent = m.body;
-                            // Make any links in the new message clickable
-                            linkify(text);
-                            bubble.appendChild(text);
-                        }
-                        var time = document.createElement("time");
-                        time.textContent = m.time;
-                        // Your own message starts as "✓ Sent"
-                        if (m.mine) {
-                            var tick = document.createElement("span");
-                            tick.className = "chat-tick";
-                            tick.textContent = "✓ Sent";
-                            time.append(" · ", tick);
-                        }
-                        bubble.appendChild(time);
-                        // A "Today" divider first, if this is the first message of a new day
-                        addDayDivider(m.sent_at, latest);
-                        thread.insertBefore(bubble, latest);
-                        lastId = m.id;
-                    });
-                    if (messages.length) {
-                        scrollDown();
-                        // They were just marked as read, so update the count in the browser tab
-                        if (window.updateUnreadCount) window.updateUnreadCount();
-                        // While searching, new messages follow the search too
-                        if (searchInput.value.trim()) applySearch();
-                    }
-                    markSeen(data.seen_up_to);
-                })
-                .catch(function () {});
-        }
-        // Check every 5 seconds
-        setInterval(checkForNew, 5000);
-        // Coming back to this tab: check for new messages straight away
-        document.addEventListener("visibilitychange", function () {
-            if (!document.hidden) checkForNew();
         });
     })();
 </script>
