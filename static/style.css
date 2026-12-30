@@ -500,3 +500,15 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .chat-bubble.is-mine .chat-link {
     color: #fff;
 }
+
+/* Date divider between messages from different days, e.g. "Today" */
+.chat-day {
+    align-self: center;
+    margin: 8px 0 2px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #e8edf7;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+}

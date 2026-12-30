@@ -15,22 +15,31 @@ from werkzeug.utils import secure_filename
 # Create the Flask app
 app = Flask(__name__)
 
-# Turns a saved time into text like "5 min ago" or "3 days ago".
-# Use it in a page like this: {{ question.created_at|time_ago }}
-@app.template_filter("time_ago")
-def time_ago(value):
+# Reads a saved time as a UTC date and time.
+# Gives None when the time is empty or can't be read.
+def saved_time_utc(value):
     if not value:
-        return ""
+        return None
     # SQLite gives the time as text, PostgreSQL gives a datetime
     if isinstance(value, str):
         try:
             value = datetime.fromisoformat(value)
         except ValueError:
-            return ""
-    # Times are saved in UTC, so compare them with the current UTC time
+            return None
+    # Times are saved in UTC
     if value.tzinfo is not None:
         value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
 
+# Turns a saved time into text like "5 min ago" or "3 days ago".
+# Use it in a page like this: {{ question.created_at|time_ago }}
+@app.template_filter("time_ago")
+def time_ago(value):
+    value = saved_time_utc(value)
+    if value is None:
+        return ""
+
+    # Compare with the current UTC time
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     seconds = max(0, int((now - value).total_seconds()))
 
@@ -49,6 +58,13 @@ def time_ago(value):
     if seconds < 365 * 86400:
         return ago(seconds // (30 * 86400), "month")
     return ago(seconds // (365 * 86400), "year")
+
+# Turns a saved time into standard UTC text, e.g. "2026-12-30T14:05:00Z".
+# The chat page uses it to show "Today" and "Yesterday" in each student's own time zone.
+@app.template_filter("iso_utc")
+def iso_utc(value):
+    value = saved_time_utc(value)
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ") if value else ""
 
 # Key used to sign the login cookie. The live site sets its own SECRET_KEY.
 app.config["SECRET_KEY"] = os.environ.get(
@@ -2107,6 +2123,8 @@ def chat_new_messages(other_id):
                 "mine": row["sender_id"] == user_id,
                 "body": row["body"],
                 "time": time_ago(row["created_at"]),
+                # When it was sent (UTC), used for the date dividers
+                "sent_at": iso_utc(row["created_at"]),
                 "file_name": row["file_name"],
                 "file_url": url_for("chat_file", message_id=row["message_id"]),
                 "is_image": bool(row["file_name"]) and is_image(row["file_name"])

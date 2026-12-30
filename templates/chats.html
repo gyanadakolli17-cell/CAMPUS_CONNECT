@@ -93,10 +93,11 @@
                     <span class="chat-privacy">🔒 Only you and {{ other.full_name.split()[0] }} can see this chat</span>
 
                     {# One bubble for each message. Your own messages are on the right.
-                       data-id is the message number, used for the "Seen" ticks. #}
+                       data-id is the message number, used for the "Seen" ticks.
+                       data-time is when it was sent (UTC), used for the date dividers. #}
                     {% for message in thread %}
                         {% set mine = message.sender_id == session.get('user_id') %}
-                        <div class="chat-bubble {{ 'is-mine' if mine }}" data-id="{{ message.message_id }}">
+                        <div class="chat-bubble {{ 'is-mine' if mine }}" data-id="{{ message.message_id }}" data-time="{{ message.created_at|iso_utc }}">
                             {# Attached file: images show as a picture, other files as a download link #}
                             {% if message.file_name %}
                                 {% set file_url = url_for('chat_file', message_id=message.message_id) %}
@@ -242,6 +243,42 @@
         }
         // Make the links clickable in the messages already on the page
         thread.querySelectorAll(".chat-text").forEach(linkify);
+
+        // Date dividers: "Today", "Yesterday" or a date between messages from different days.
+        // Times come from the server in UTC; the browser shows them in the student's own time zone.
+        var lastDay = "";
+
+        // Label for a day: "Today", "Yesterday", "Mon, 28 Dec", or "12 Dec 2025" for an earlier year
+        function dayLabel(date) {
+            var today = new Date();
+            var yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+
+            if (date.toDateString() === today.toDateString()) return "Today";
+            if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+            if (date.getFullYear() !== today.getFullYear()) {
+                return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+            }
+            return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+        }
+
+        // Adds a divider in front of `before` when a message (sent at `time`) starts a new day
+        function addDayDivider(time, before) {
+            if (!time) return;
+            var date = new Date(time);
+            if (date.toDateString() === lastDay) return;
+            lastDay = date.toDateString();
+
+            var divider = document.createElement("div");
+            divider.className = "chat-day";
+            divider.textContent = dayLabel(date);
+            thread.insertBefore(divider, before);
+        }
+
+        // Dividers for the messages already on the page
+        thread.querySelectorAll(".chat-bubble").forEach(function (bubble) {
+            addDayDivider(bubble.dataset.time, bubble);
+        });
 
         // Scroll to the newest message
         function scrollDown() { thread.scrollTop = thread.scrollHeight; }
@@ -438,6 +475,8 @@
                             time.append(" · ", tick);
                         }
                         bubble.appendChild(time);
+                        // A "Today" divider first, if this is the first message of a new day
+                        addDayDivider(m.sent_at, latest);
                         thread.insertBefore(bubble, latest);
                         lastId = m.id;
                     });
