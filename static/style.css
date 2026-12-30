@@ -479,3 +479,12 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .chat-picked img[hidden] {
     display: none;
 }
+
+/* "✓ Sent" and "✓✓ Seen" under your own messages */
+.chat-tick {
+    font-weight: 700;
+}
+
+.chat-tick.is-seen {
+    color: #a5f3fc;
+}

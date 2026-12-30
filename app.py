@@ -1957,7 +1957,7 @@ def chat(other_id):
     # All messages in this chat, oldest first, with the file name if there is one
     thread = execute_query(
         conn,
-        """SELECT message_id, sender_id, body, created_at, edited_at, file_name
+        """SELECT message_id, sender_id, body, created_at, edited_at, read_at, file_name
         FROM Messages LEFT JOIN ChatFiles USING (message_id)
         WHERE (sender_id = ? AND recipient_id = ?)
            OR (sender_id = ? AND recipient_id = ?)
@@ -2090,20 +2090,31 @@ def chat_new_messages(other_id):
         )
         conn.commit()
 
+    # Your newest message that the other student has read, for the "Seen" ticks
+    seen = execute_query(
+        conn,
+        """SELECT MAX(message_id) AS last_seen FROM Messages
+        WHERE sender_id = ? AND recipient_id = ? AND read_at IS NOT NULL""",
+        (user_id, other_id)
+    ).fetchone()
+
     conn.close()
 
-    return jsonify([
-        {
-            "id": row["message_id"],
-            "mine": row["sender_id"] == user_id,
-            "body": row["body"],
-            "time": time_ago(row["created_at"]),
-            "file_name": row["file_name"],
-            "file_url": url_for("chat_file", message_id=row["message_id"]),
-            "is_image": bool(row["file_name"]) and is_image(row["file_name"])
-        }
-        for row in rows
-    ])
+    return jsonify({
+        "messages": [
+            {
+                "id": row["message_id"],
+                "mine": row["sender_id"] == user_id,
+                "body": row["body"],
+                "time": time_ago(row["created_at"]),
+                "file_name": row["file_name"],
+                "file_url": url_for("chat_file", message_id=row["message_id"]),
+                "is_image": bool(row["file_name"]) and is_image(row["file_name"])
+            }
+            for row in rows
+        ],
+        "seen_up_to": seen["last_seen"] or 0
+    })
 
 # Create the tables when the app starts
 create_tables()

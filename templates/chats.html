@@ -95,7 +95,7 @@
                     {# One bubble for each message. Your own messages are on the right. #}
                     {% for message in thread %}
                         {% set mine = message.sender_id == session.get('user_id') %}
-                        <div class="chat-bubble {{ 'is-mine' if mine }}">
+                        <div class="chat-bubble {{ 'is-mine' if mine }}" data-id="{{ message.message_id }}">
                             {# Attached file: images show as a picture, other files as a download link #}
                             {% if message.file_name %}
                                 {% set file_url = url_for('chat_file', message_id=message.message_id) %}
@@ -108,7 +108,11 @@
                                 </a>
                             {% endif %}
                             {% if message.body %}<span class="chat-text">{{ message.body }}</span>{% endif %}
-                            <time>{{ message.created_at|time_ago }}{% if message.edited_at %} · edited{% endif %}</time>
+                            <time>
+                                {{- message.created_at|time_ago }}{% if message.edited_at %} · edited{% endif %}
+                                {#- Your messages: "✓ Sent", or "✓✓ Seen" once the other student has read it -#}
+                                {% if mine %} · <span class="chat-tick {{ 'is-seen' if message.read_at }}">{{ '✓✓ Seen' if message.read_at else '✓ Sent' }}</span>{% endif -%}
+                            </time>
 
                             {# Edit and Delete for your own messages (only text can be edited) #}
                             {% if mine %}
@@ -337,19 +341,32 @@
             showPicked();
         });
 
+        // Change "✓ Sent" to "✓✓ Seen" on your messages the other student has read
+        function markSeen(lastSeenId) {
+            thread.querySelectorAll(".chat-bubble.is-mine").forEach(function (bubble) {
+                var tick = bubble.querySelector(".chat-tick");
+                if (tick && Number(bubble.dataset.id) <= lastSeenId) {
+                    tick.textContent = "✓✓ Seen";
+                    tick.classList.add("is-seen");
+                }
+            });
+        }
+
         // Ask the server for new messages and add them to the chat.
         // Skipped while the tab is hidden.
         function checkForNew() {
             if (document.hidden) return;
             fetch(thread.dataset.pollUrl + "?after=" + lastId)
-                .then(function (r) { return r.ok ? r.json() : []; })
-                .then(function (messages) {
+                .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
+                .then(function (data) {
+                    var messages = data.messages;
                     messages.forEach(function (m) {
                         var empty = document.getElementById("chatEmpty");
                         if (empty) empty.remove();
 
                         var bubble = document.createElement("div");
                         bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
+                        bubble.dataset.id = m.id;
                         if (m.file_name) {
                             var link = document.createElement("a");
                             link.className = "chat-file";
@@ -374,11 +391,18 @@
                         }
                         var time = document.createElement("time");
                         time.textContent = m.time;
+                        if (m.mine) {
+                            var tick = document.createElement("span");
+                            tick.className = "chat-tick";
+                            tick.textContent = "✓ Sent";
+                            time.append(" · ", tick);
+                        }
                         bubble.appendChild(time);
                         thread.insertBefore(bubble, latest);
                         lastId = m.id;
                     });
                     if (messages.length) scrollDown();
+                    markSeen(data.seen_up_to);
                 })
                 .catch(function () {});
         }
