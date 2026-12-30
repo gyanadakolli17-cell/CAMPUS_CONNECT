@@ -92,7 +92,8 @@
                      data-last-id="{{ thread[-1].message_id if thread else 0 }}">
                     <span class="chat-privacy">🔒 Only you and {{ other.full_name.split()[0] }} can see this chat</span>
 
-                    {# One bubble for each message. Your own messages are on the right. #}
+                    {# One bubble for each message. Your own messages are on the right.
+                       data-id is the message number, used for the "Seen" ticks. #}
                     {% for message in thread %}
                         {% set mine = message.sender_id == session.get('user_id') %}
                         <div class="chat-bubble {{ 'is-mine' if mine }}" data-id="{{ message.message_id }}">
@@ -206,6 +207,41 @@
 
         var latest = document.getElementById("latest");
         var lastId = parseInt(thread.dataset.lastId, 10) || 0;
+
+        // Turn web links in a message into clickable links that open in a new tab.
+        // The text is put back piece by piece as plain text, so nothing in a message can run as code.
+        function linkify(textEl) {
+            var text = textEl.textContent;
+            // Links start with http://, https:// or www.
+            var linkPattern = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/g;
+            if (!linkPattern.test(text)) return;
+            linkPattern.lastIndex = 0;
+
+            textEl.textContent = "";
+            var last = 0, match;
+            while ((match = linkPattern.exec(text))) {
+                var url = match[0];
+                // Leave out a full stop, comma or bracket at the end, e.g. "see www.site.com."
+                var trailing = url.match(/[.,!?;:)\]'"]+$/);
+                if (trailing) url = url.slice(0, -trailing[0].length);
+
+                // Normal text before the link
+                textEl.append(text.slice(last, match.index));
+                // The link itself
+                var link = document.createElement("a");
+                link.className = "chat-link";
+                link.href = url.startsWith("www.") ? "https://" + url : url;
+                link.textContent = url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer nofollow";
+                textEl.appendChild(link);
+                last = match.index + url.length;
+            }
+            // Normal text after the last link
+            textEl.append(text.slice(last));
+        }
+        // Make the links clickable in the messages already on the page
+        thread.querySelectorAll(".chat-text").forEach(linkify);
 
         // Scroll to the newest message
         function scrollDown() { thread.scrollTop = thread.scrollHeight; }
@@ -366,6 +402,7 @@
 
                         var bubble = document.createElement("div");
                         bubble.className = "chat-bubble" + (m.mine ? " is-mine" : "");
+                        // Message number, used for the "Seen" ticks
                         bubble.dataset.id = m.id;
                         if (m.file_name) {
                             var link = document.createElement("a");
@@ -387,10 +424,13 @@
                             var text = document.createElement("span");
                             text.className = "chat-text";
                             text.textContent = m.body;
+                            // Make any links in the new message clickable
+                            linkify(text);
                             bubble.appendChild(text);
                         }
                         var time = document.createElement("time");
                         time.textContent = m.time;
+                        // Your own message starts as "✓ Sent"
                         if (m.mine) {
                             var tick = document.createElement("span");
                             tick.className = "chat-tick";

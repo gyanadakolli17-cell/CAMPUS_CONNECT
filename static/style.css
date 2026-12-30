@@ -488,3 +488,15 @@ h2{font-size:27px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px}h3{font-s
 .chat-tick.is-seen {
     color: #a5f3fc;
 }
+
+/* Clickable links inside chat messages */
+.chat-link {
+    color: var(--blue);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+/* White links on your own (blue) messages */
+.chat-bubble.is-mine .chat-link {
+    color: #fff;
+}
